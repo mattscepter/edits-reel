@@ -55,3 +55,7 @@ Someone without Node can unpack that file into `~/.claude/skills/`.
 ## What never goes in here
 
 Footage, finished reels, client names, keys. Reels live in the projects folder, not in the skill.
+
+## Licence
+
+MIT, see `LICENSE`. It covers this skill only. The tools it uses have their own licences: Remotion, which renders the graphics, is free for individuals and teams of up to three, and larger companies need a paid licence.

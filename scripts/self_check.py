@@ -17,7 +17,13 @@ for f in files:
 for doc in ["SKILL.md"] + [f for f in files if f.startswith("references/")]:
     for p in set(re.findall(r"\b((?:scripts|references|assets)/[\w./-]+\.\w+)", read(doc))):
         if not os.path.exists(os.path.join(R, p)): bad.append(f"{doc} mentions {p}, which is missing")
-done.append("files")
+known = set(re.findall(r"^WORK\.(\w+) =", read("assets/graphics-engine/src/scenes/Scenes.tsx"), re.M))
+def layers(ls):
+    for l in ls: yield l["type"]; yield from layers(l.get("layers", []))
+for f in [f for f in files if f.startswith("assets/scenes.")]:
+    for x in {t for s in json.loads(read(f))["scenes"] for t in layers(s["layers"])} - known: bad.append(f"{f} uses an unknown layer: {x}")
+for x in known - set(re.findall(r"`(\w+)`", read("references/effects.md"))): bad.append(f"references/effects.md does not explain the layer {x}")
+done.append("files and effects")
 
 # 2. the storyboard is the real template
 def page(name, *args):

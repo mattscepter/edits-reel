@@ -7,9 +7,9 @@ description: End-to-end workflow for turning raw footage into a finished vertica
 
 Raw footage in, approved reel out. The user approves each stage before the next one starts:
 
-**Intake → Cut → Storyboard → Colour, text and captions → Sound → Draft → Review page → Final export**
+**Intake → Cut → Direction → Storyboard → Colour, text and captions → Sound → Draft → Review page → Final export**
 
-Cuts first, then the storyboard, then everything else. A later stage is expensive to redo when an earlier one changes, because captions, graphics and sounds all hang off the cut.
+Cuts first, then the creative direction, then the storyboard, then everything else. A later stage is expensive to redo when an earlier one changes, because captions, graphics and sounds all hang off the cut.
 
 ## Three rules above the rest
 
@@ -37,7 +37,7 @@ Both pages are made by `scripts/storyboard.py` from the template in `assets/stor
 
 - You write `storyboard.json`; the script writes the HTML. Never write, retype, shorten or restyle that HTML.
 - If the script stops, do what its message says and run it again. If you can't get it to run, tell the user what is missing and wait.
-- If there is no cut yet, or no footage or ffmpeg here, use `--plan` (section 3). It is the same page.
+- If there is no cut yet, or no footage or ffmpeg here, use `--plan` (section 4). It is the same page.
 - If this skill's `scripts/` or `assets/storyboard/` folder is missing, the skill was only partly installed. Say so and ask for the full `.skill` file.
 - To change the design itself, because the user asked, edit the files in `assets/storyboard/`, so every later reel gets it.
 
@@ -102,7 +102,21 @@ Zips: unpack into the working folder, then check file count and sizes against th
 
 **Stop for approval.** Then read the timeline back from Edits, because the user may have edited it by hand, and lock those times.
 
-## 3. Storyboard
+## 3. Direction
+
+Correct isn't the same as good. This stage decides the one idea the reel is built on, so it doesn't come out as plain text over footage. Read `references/direction.md` in full, then:
+
+1. Write down what only this footage offers, and the most predictable version of the reel.
+2. Write three concepts that differ in idea, not in decoration. Show them in a few lines each.
+3. Build **two short openings** (8 to 13 s, with sound) with the scene engine: people and objects cut out, words that live inside the picture, cuts on the beat. Effects and when to avoid each: `references/effects.md`.
+4. `check_render.py` must pass on both. Then a critic who doesn't know who made what compares them: `references/critic.md`.
+5. Send both and ask which, and why.
+
+**Stop for the pick.** Record it with the reason in `~/.config/edits-reel/taste.md`, and read that file at the start of every direction stage.
+
+Skip the openings only if the user asks for something plain or quick. Still write the three concepts and say which you're using.
+
+## 4. Storyboard
 
 The cut is locked by now, so the storyboard **plays it**: click a scene to watch it, play the whole reel, or drag along the timeline. The planned text and captions show over the picture.
 
@@ -129,34 +143,39 @@ Keep this layout: scene list, player, fields, timeline. It was settled through s
 
 **Stop for approval.** Apply every note, update the page, and say what changed.
 
-## 4. Colour, text and captions
+## 5. Colour, text and captions
 
 Details, settings and known traps: `references/edits.md`. Look and taste: `references/style.md`. Read both before this stage.
 
 - **Colour:** group shots by lighting, one correction per group. Keep skin and food natural. Show before and after on real frames.
+- **Styled scenes:** in the picked concept, from the scene engine (`references/direction.md`, section 6). Follow its rules everywhere, including plain shots.
 - **On-screen text:** built in the graphics engine as transparent clips, tied to a word or a cut.
 - **Captions:** generated in Edits from the locked cut, then checked word by word against `transcript.md`, both passes. Making them uploads the reel's audio (see Limits). Where the caption and the transcript differ, look at the sound; if that doesn't settle it, ask. Never drop or change a spoken word while tidying. Avenir Next Bold, size 72.
 - Check every on-screen name and number against the footage and have the user confirm it.
 - Look at a frame of every graphic over its shot: nothing over faces, food or captions.
 
-## 5. Sound
+## 6. Sound
 
 - Even out the voice first, so every line sits at a similar level.
 - **Effects:** write `sfx.json` and run `scripts/sfx.py <sfx.json> ~/Movies/reel-<name>/sfx_track.wav`. Every sound marks something visible. Offer different kinds of sound to suit the reel rather than the same few each time.
 - **Music:** upbeat and clearly audible, dipping under the voice. For a business, use royalty-free tracks and confirm the licence with the user.
 - **Ending:** hold the last shot and fade the music for about 2.4 seconds. Reels that stop dead feel broken.
 
-## 6. Draft and check
+## 7. Draft and check
 
 Export the draft from Edits, then:
 ```bash
 python3 scripts/finish.py <export.mp4> ~/Reels/reel-<name>/draft_vN.mp4 <seconds>
 ```
-It sets the loudness, checks size, length and peaks, and refuses to overwrite an earlier draft.
+It sets the loudness, checks size, length and peaks, and refuses to overwrite an earlier draft. Then check what loudness can't show:
+```bash
+python3 scripts/check_render.py draft_vN.mp4 --sound sound.json --lang <language> --like <a reel they like, if you have one>
+```
+`sound.json` lists the voice lines with their times (format in `assemble.py`). It listens to the left and right channels separately and compares each with the script, makes a sheet of every cut, and shows how the pace compares.
 
-Then look at frames across the finished file, including each cut and the last second. You can't hear the mix, so say so, and ask the user to listen for voice against music.
+Then look at frames across the finished file, including each cut and the last second. You can't hear the mix, so say so, and ask the user to listen for voice against music. Run the critic and the fresh viewer from `references/critic.md`, and fix the real faults before the user sees the draft.
 
-## 7. Review page, then final export
+## 8. Review page, then final export
 
 No reel is final until the user has been through the review page. It is the storyboard page again, playing the **edited draft**, with every motion graphic, caption and sound listed under the scene where it starts.
 
@@ -196,6 +215,7 @@ Save lasting corrections in `references/style.md` with the date, so the next ree
 |---|---|---|
 | Intake | What arrived, what's missing, questions | Answers, or "go ahead" |
 | Cut | Rough cut, plus what was skipped and why | "Cut approved" |
+| Direction | Three concepts, two short openings with sound | Which one, and why |
 | Storyboard | Private page link | "Storyboard approved" or notes |
 | Draft | Review page link, what changed, what you couldn't check | "Approved" or notes |
 

@@ -1,6 +1,8 @@
 # edits-reel
 
-A Claude Code skill that turns raw footage into a finished vertical reel with the Instagram Edits app: cut, storyboard, captions, graphics, sound, review page and export.
+A Claude Code skill that turns raw footage into a finished vertical reel with the Instagram Edits app: cut, creative direction, storyboard, captions, graphics, sound, review page and export.
+
+Before the storyboard it writes three concepts and builds two short openings, with people cut out of the footage, so you choose a direction by watching it.
 
 ## Install on a computer
 

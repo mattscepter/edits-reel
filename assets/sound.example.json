@@ -1,0 +1,16 @@
+{
+ "voice": [
+  {
+   "file": "~/Movies/reel-name/raw/SPEAKER.MP4",
+   "in": 0.95,
+   "out": 3.65,
+   "at": 1.21
+  }
+ ],
+ "music": {
+  "file": "music.wav",
+  "start": 0,
+  "db": -4
+ },
+ "sfx": "sfx_track.wav"
+}

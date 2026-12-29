@@ -4,7 +4,7 @@ A Claude Code skill that turns raw footage into a finished vertical reel with th
 
 ## Install on a computer
 
-Needs Node 22.20 or later, and a GitHub sign-in that can see this repo (`gh auth login`).
+Needs Node 22.20 or later.
 
 ```bash
 npx skills add mattscepter/edits-reel -g -a claude-code --copy -y
@@ -50,7 +50,7 @@ Edit the skill, commit and push. Before each commit, `scripts/self_check.py` bui
 git -C ~/.claude/skills/edits-reel archive --format=zip --prefix=edits-reel/ -o ~/Desktop/edits-reel.skill HEAD
 ```
 
-Someone without access to this repo can unpack that file into `~/.claude/skills/`.
+Someone without Node can unpack that file into `~/.claude/skills/`.
 
 ## What never goes in here
 

@@ -24,20 +24,28 @@ WORK.clip = ({l, t, f}) => {
   const n = Math.max(0, Math.min(m.frames - 1, Math.round((src - m.offset) * m.fps)));
   const j = Math.floor(f / 6), wob = l.wobble ?? (PAPER && kind === "paper"), id = l.clip + (l.seed ?? "");
   const x = val(l.x, t, 0) + (wob ? R(id + j, -2, 2) : 0), y = val(l.y, t, 0), r = val(l.rot, t, 0) + (wob ? R(id + "r" + j, -0.35, 0.35) : 0), b = val(l.blur, t, 0), dim = val(l.dim, t, 1);
-  const shadow = l.shadow ?? (kind === "cut" ? "0 6px 26px rgba(20,0,0,.55)" : kind === "paper" ? "0 14px 14px rgba(40,10,0,.45)" : "");
+  const shadow = l.shadow ?? (kind === "cut" ? "0 6px 26px rgba(20,0,0,.36)" : kind === "paper" ? "0 14px 14px rgba(40,10,0,.45)" : "");
   const fl = [shadow && kind !== "full" ? `drop-shadow(${shadow})` : "", dim !== 1 ? `brightness(${dim}) saturate(${1 + (1 - dim) * 0.9})` : "", b > 0.05 ? `blur(${b}px)` : ""].join(" ").trim();
   return <Img src={staticFile(`${l.clip}/${kind}/${String(n).padStart(4, "0")}.${kind === "full" ? "jpg" : "webp"}`)} style={{position: "absolute", inset: 0, width: D.width, height: D.height, opacity: val(l.opacity, t, 1), transform: `translate(${x}px,${y}px) rotate(${r}deg) scale(${val(l.scale, t, 1)})`, transformOrigin: l.origin ?? "50% 50%", filter: fl || undefined}} />;
 };
 
 /* ---------- words ---------- */
+/** an outline that fills up at `fill` seconds: a worry, then its answer */
+const Hollow: React.FC<{l: L; t: number; size: number}> = ({l, t, size}) => { const c = col(l.color, "text"), p = l.fill === undefined ? 0 : tw(t, l.fill, l.fill + (l.fillOver ?? 0.3), 0, 100, "both");
+  return <><span style={{color: "transparent", WebkitTextStroke: `${Math.max(3, size * 0.018)}px ${c}`}}>{l.text}</span><span style={{position: "absolute", left: 0, top: 0, color: col(l.fillColor, l.color ?? "text"), clipPath: `inset(${130 - p * 1.6}% -5% -30% -5%)`}}>{l.text}</span></>; };
 /** one big word. enter: still slam whip rise spread. Put it before a "cut" clip in the list and it stands behind the person. */
 WORK.word = ({l, t, k}) => {
   const size = l.size ?? fit(l.text, font(l, "big"), l.w ?? 1000), p = tw(k, -1, 9, 0, 1), b = (1 - p) * 14, e = l.enter ?? "still";
   const st: React.CSSProperties = e === "slam" ? {transform: `scale(${1.7 - 0.7 * p})`, filter: `blur(${b}px)`} : e === "whip" ? {transform: `translateX(${(1 - p) * -1150}px) skewX(${(1 - p) * -14}deg)`, filter: `blur(${b}px)`}
     : e === "rise" ? {transform: `translateY(${(1 - tw(k, -1, 13, 0, 1)) * 620}px)`} : e === "spread" ? {transform: `scaleX(${0.35 + 0.65 * tw(k, -1, 12, 0, 1)})`, opacity: tw(k, -1, 3, 0, 1)} : e === "fade" ? {opacity: tw(k, 0, 8, 0, 1)} : {};
   const out = l.exit === "none" ? 0 : tw(t, l.to! - 0.16, l.to!, 0, 1, "in");
-  return <div style={{position: "absolute", left: l.left ?? 0, right: l.right ?? 0, top: l.y, transform: `scale(${val(l.scale, t, 1)})`, transformOrigin: l.origin ?? "50% 50%", mixBlendMode: l.onSurface ? "multiply" : undefined}}><div style={{opacity: 1 - out}}><div style={{...style(font(l, "big")), textAlign: l.align ?? "center", fontSize: size, lineHeight: 0.8, whiteSpace: "nowrap", color: col(l.color, "text"), textShadow: l.shadow ? "0 2px 14px rgba(0,0,0,.7)" : undefined, ...st}}><span style={{position: "relative", display: "inline-block"}}>{l.text}{l.strike !== undefined && t >= l.strike ? <span style={{position: "absolute", left: "-3%", top: "44%", height: size * 0.11, width: `${tw(t, l.strike, l.strike + 0.2, 0, 106)}%`, background: col(l.strikeColor, "accent"), transform: "rotate(-3deg)", borderRadius: size * 0.05}} /> : null}</span></div></div></div>;
+  return <div style={{position: "absolute", left: l.left ?? 0, right: l.right ?? 0, top: l.y, transform: `scale(${val(l.scale, t, 1)})`, transformOrigin: l.origin ?? "50% 50%", mixBlendMode: l.onSurface ? "multiply" : undefined}}><div style={{opacity: 1 - out}}><div style={{...style(font(l, "big")), textAlign: l.align ?? "center", fontSize: size, lineHeight: 0.8, whiteSpace: "nowrap", color: col(l.color, "text"), textShadow: l.shadow ? "0 2px 14px rgba(0,0,0,.7)" : undefined, ...st}}><span style={{position: "relative", display: "inline-block"}}>{l.hollow ? <Hollow l={l} t={t} size={size} /> : l.text}{l.strike !== undefined && t >= l.strike ? <span style={{position: "absolute", left: "-3%", top: "44%", height: size * 0.11, width: `${tw(t, l.strike, l.strike + 0.2, 0, 106)}%`, background: col(l.strikeColor, "accent"), transform: "rotate(-3deg)", borderRadius: size * 0.05}} /> : null}</span></div></div></div>;
 };
+/** a number that counts: a, b, over seconds, plus any field of `word`. text may hold # for the number */
+WORK.count = ({l, t, f, k}) => { const W = WORK.word, n = Math.round(tw(t, l.from!, l.from! + (l.over ?? 1), l.a ?? 0, l.b, "both")); return <W l={{...l, text: (l.text ?? "#").replace("#", String(n)), size: l.size ?? 420}} t={t} f={f} k={k} />; };
+/** one word multiplying until it fills the picture: too many of something */
+WORK.crowd = ({l, t}) => { const rows = l.rows ?? 9, cols = l.cols ?? 3, N = rows * cols, n = Math.floor(tw(t, l.from!, l.from! + (l.over ?? 1.8), 1, N, "in")), order = [...Array(N)].map((_, i) => i).sort((a, b) => R("c" + a, 0, 1) - R("c" + b, 0, 1)); const on = new Set(order.slice(0, n)), cw = D.width / cols, ch = (l.h ?? 1200) / rows;
+  return <div style={{opacity: val(l.opacity, t, 1)}}>{order.map((i) => on.has(i) ? <div key={i} style={{position: "absolute", left: (i % cols) * cw, top: (l.y ?? 220) + Math.floor(i / cols) * ch, width: cw, textAlign: "center", ...style(font(l, "big")), fontSize: fit(l.text, font(l, "big"), cw * 0.86), lineHeight: 1, color: col(l.color, "text")}}>{l.text}</div> : null)}</div>; };
 /** letters cut from different papers and stuck down one by one */
 WORK.letters = ({l, f, k}) => {
   const {text: t, w, h, gap = -6, every = 2, seed = l.text, papers} = l, P = D.papers!, use: number[] = papers ?? P.map((_, i) => i), F = font(l, "cut"), W = [...t].length * (w + gap) - gap, left = l.x ?? (D.width - W) / 2, j = Math.floor(f / 6);
@@ -96,7 +104,7 @@ const Stack: React.FC<{layers: L[]; from: number; to: number; t: number; f: numb
 const Captions: React.FC<{f: number}> = ({f}) => {
   const c = D.captions?.find((x) => f >= fr(x.from) && f < fr(x.to)); if (!c) return null; const y = D.captionY ?? 1478, said = (i: number) => f >= fr(c.words[i]?.[1] ?? 999) - 1;
   if (PAPER) return <Strip l={{type: "strip", y: y - 12, rot: -1.2, seed: "cap" + c.from, size: (D.captionSize ?? 62) - 6}} f={f} k={c.from <= 0 ? 99 : f - fr(c.from)}>{c.words.map(([w], i) => <span key={i} style={{marginRight: i < c.words.length - 1 ? 14 : 0, color: said(i) ? (said(i + 1) ? INK : col("accent", "#D23A2C")) : "#8a765f"}}>{w}</span>)}</Strip>;
-  return <div style={{position: "absolute", left: 90, right: 90, top: y, textAlign: "center", ...style(FONTS.body), fontSize: D.captionSize ?? 62, lineHeight: 1.15, textShadow: "0 2px 4px rgba(0,0,0,.6), 0 4px 26px rgba(0,0,0,.6)"}}>{c.words.map(([w], i) => <span key={i} style={{color: said(i) ? "#fff" : "rgba(255,255,255,.78)", marginRight: 15}}>{w}</span>)}</div>;
+  return <div style={{position: "absolute", left: 90, right: 90, top: y, textAlign: "center", ...style(FONTS.body), fontSize: D.captionSize ?? 62, lineHeight: 1.15, wordSpacing: "0.04em", textWrap: "balance" as any, textShadow: "0 2px 4px rgba(0,0,0,.6), 0 4px 26px rgba(0,0,0,.6)"}}>{c.words.map(([w], i) => <span key={i} style={{color: said(i) ? "#fff" : "rgba(255,255,255,.78)"}}>{w}{i < c.words.length - 1 ? " " : ""}</span>)}</div>;
 };
 export const Scenes: React.FC = () => {
   const f = useCurrentFrame(), t = f / D.fps; if (!useFonts()) return null;

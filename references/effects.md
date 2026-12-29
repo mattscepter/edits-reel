@@ -43,12 +43,17 @@ The `full` and `cut` layers of one shot need the same `src`, or the person doubl
 | Layer | Fields | Use when | Avoid when |
 |---|---|---|---|
 | `word` | `text y w font color enter` (still, slam, whip, rise, spread, fade), `exit:"none"`, `strike` (seconds: crosses the word out), `onSurface` to print it on a cloth or wall | One to three words that carry the line | It repeats the caption for a whole sentence |
+| `word` with `hollow:true` | `fill` (seconds), `fillColor fillOver` | A problem or a gap that gets solved later. Show it hollow, fill it at the answer | The answer never comes |
+| `count` | `a b over`, `text` with # for the number, any `word` field | A real quantity from the brief | A number nobody gave you |
+| `crowd` | `text rows cols over y h` | "So many of these" | Anything readable matters behind it |
 | `letters` | `text x y w h gap papers placed every` | Playful, handmade, festive | Serious or premium brands; more than about 8 letters a line |
 | `strip` | `text y size rot color ink` | A second, quieter line | More than two on screen |
 | `stamp` | `text y rot ink` | A verdict: PERFECT, SOLD OUT | More than once in a reel |
 | `bunting` | `text y papers` | Celebration, a word of 4 to 8 letters | Anything not festive |
 
 **Read every big word with the sound off.** Someone who says "no tension" next to a giant TENSION is advertising tension. Strike it out, or show the opposite. Same for a word whose picture shows something else.
+
+**Every graphic has to add something.** Cover the caption and ask what the graphic tells you that the voice doesn't: how many, which ones, before and after, done or not done, where. A big copy of the spoken word is decoration, and two or three of those is enough for a whole reel. A professional edit of the same footage beat ours on exactly this: a "Food" box left unticked at the start, ticked at the end.
 
 Spelling, prices and numbers come from the footage or the user, never from you.
 

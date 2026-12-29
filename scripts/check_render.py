@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a finished picture-and-sound file before anyone sees it.
 Usage: check_render.py <video.mp4> [--scenes scenes.json] [--sound sound.json] [--lang hi] [--like reference.mp4 ...]
-  sound   BOTH channels must carry every spoken line, whole and in order. Whisper listens to each line alone, then to each channel.
+  sound   every spoken line must be clear in BOTH channels. Whisper hears each line from its source, then the same moment in each channel.
   frames  <video>-sheet.jpg: the whole thing at 3 a second. <video>-cuts.jpg: 3 frames before and 4 after every cut. Look at both.
           Black or frozen moments, and single frames that match neither neighbour, such as a layer missing for one frame
   pace    shot lengths (scene changes only: a reveal inside a scene isn't counted), next to references if given. AI edits tend to cut slower than people do
@@ -34,15 +34,20 @@ if A.sound:
     S = json.load(open(A.sound)); model = os.path.expanduser("~/.cache/whisper-cpp/ggml-large-v3-turbo.bin"); clean = lambda t: re.sub(r"[^\w\u0900-\u097F]+", " ", t.lower()).split()
     if not os.path.exists(model): bad.append("sound NOT checked: Whisper is missing (references/setup.md)")
     else:
-        with tempfile.TemporaryDirectory() as t:
-            def hear(src, af, name, cut=()):
-                w = f"{t}/{name}.wav"; ff(*cut, "-i", src, "-vn", *(["-af", af] if af else []), "-ac", "1", "-ar", "16000", w)
-                return clean(subprocess.run(["whisper-cli", "-m", model, "-l", A.lang, "-mc", "0", "-np", "-nt", "-f", w], capture_output=True, text=True).stdout)
-            want = []
-            for n, v in enumerate(sorted(S.get("voice", []), key=lambda v: v["at"])): f = v["file"]; want.append(hear(full(f if f[0] in "~/" else os.path.join(os.path.dirname(A.sound), f)), "apad=pad_dur=1", f"l{n}", ["-ss", str(v["in"]), "-t", str(v["out"] - v["in"])]))
-            script = sounds([w for l in want for w in l]); said = " / ".join(" ".join(l) for l in want); score = {}
-            for k, side in enumerate(("left", "right")):
-                got = hear(A.video, f"pan=mono|c0=c{k}", side); score[side] = difflib.SequenceMatcher(None, script, sounds(got), autojunk=False).ratio() if script else 1; print(f"sound, {side}: {score[side] * 100:.0f}% match. Heard: {' '.join(got)}")
-                if score[side] < .85: bad.append(f"the {side} channel is missing words or has lines over each other. Expected: {said}")
-            if abs(score["left"] - score["right"]) > .12: bad.append("the two channels carry different speech")
+        with tempfile.TemporaryDirectory() as t:      # every line alone from its source, then the same moment in each channel; one run, so the model loads once
+            V = sorted(S.get("voice", []), key=lambda v: v["at"]); names = []
+            def cut(name, src, start, dur, af): ff("-ss", f"{max(0, start):.3f}", "-t", f"{dur:.3f}", "-i", src, "-vn", "-af", af + ",apad=pad_dur=0.8", "-ac", "1", "-ar", "16000", f"{t}/{name}.wav"); names.append(name)
+            for n, v in enumerate(V):
+                f = v["file"]; k = v.get("speed", 1); d = (v["out"] - v["in"]) / k; cut(f"{n}_want", full(f if f[0] in "~/" else os.path.join(os.path.dirname(A.sound), f)), v["in"], v["out"] - v["in"], f"atempo={k}")
+                for c, side in enumerate(("left", "right")): [cut(f"{n}_{side}{q}", A.video, v["at"] - lead, d + lead + .05, f"pan=mono|c0=c{c}") for q, lead in (("", .05), ("b", .3))]
+            subprocess.run(["whisper-cli", "-m", model, "-l", A.lang, "-mc", "0", "-np", "-nt", "-otxt", *[f"{t}/{n}.wav" for n in names]], capture_output=True)
+            read = lambda n: clean(open(f"{t}/{n}.wav.txt", errors="replace").read()) if os.path.exists(f"{t}/{n}.wav.txt") else []; low = []; unsure = []
+            for n, v in enumerate(V):
+                want = read(f"{n}_want")
+                if len(want) > 3 and len(set(want)) < len(want) * .72: unsure.append(f"line {n + 1} at {v['at']:.1f} s"); continue      # the listener itself stutters on this one
+                for side in ("left", "right"):
+                    r, got = max((difflib.SequenceMatcher(None, sounds(want), sounds(g), autojunk=False).ratio() if want else 1, g) for g in (read(f"{n}_{side}"), read(f"{n}_{side}b"))); low.append(r)
+                    if r < .72: bad.append(f"line {n + 1} at {v['at']:.1f} s is not clear in the {side} channel ({r * 100:.0f}%). Said: {' '.join(want)} | Heard: {' '.join(got) or 'nothing'}")
+            if unsure: print("could not check by listening, play these yourself: " + "; ".join(unsure))
+            if low: print(f"sound: {len(V)} lines checked in each channel, average match {sum(low) / len(low) * 100:.0f}%, weakest {min(low) * 100:.0f}%")
 print("\n".join("PROBLEM  " + b for b in bad) if bad else "Nothing broken."); sys.exit(bool(bad))

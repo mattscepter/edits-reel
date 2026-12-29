@@ -86,12 +86,18 @@ Zips: unpack into the working folder, then check file count and sizes against th
 6. **Compare with the brief.** Which points were said, which were only shown, which exist nowhere? Read the packaging, signs and labels in frame as well: they often carry a selling point nobody said aloud.
 7. **Tell the user what came in**, before cutting: clips received, files missing and where they fall, lines found, points with no footage, and your questions. If missing files may hold spoken lines, ask whether to wait.
 
+8. **Ask for the whole script, every time:** "Is there a voiceover, a written script or a finished edit I should see?" Then list the selling points and mark which ones the footage actually says. One reel was finished, approved and wrong: 14 voiceover lines had never been sent, and with them pure veg, free cutlery and delivery across the city. The files marked missing at intake were the clue. If the user can't find the recording but has an edit with it, `scripts/voice_only.swift` lifts the voice out on this Mac.
+
+**If the user shares someone else's edit of the same footage**, treat it as the best lesson available. Break it down before defending your own: every line, every shot matched to its clip, every graphic and what it tells the viewer. Say plainly what it does better. Then take its lessons, not its design.
+
 ## 2. Cut
 
 - Look up a few current reels of the same kind for structure. Note what to take in `references.md`.
 - Order: hook in the first 3 seconds (best shot or strongest line), problem, brand, how it works, proof, offer, one call to action. Adapt to the footage rather than forcing it.
 - Aim for 25 to 40 seconds unless the material earns more.
 - Choose the best take of each line by delivery, framing and clean sound. Never cut inside a word: start from the times in `words.json`, check both edges of every line against the sound (`silencedetect`, or the level every 30 ms) because about 1 word in 25 is timed wrong, and leave a little air.
+- **Give every clip in "Worth a look" a second chance** once the script is final. A shot with no place in the first cut is often the right picture for a voiceover line.
+- **Don't reuse people.** The same guests in four scenes makes a party look like two people.
 - Show range. If there are ten dishes or five guests, don't show three and two. Fast cuts can carry it.
 - Write `cut.json` with every shot, and every skipped clip with an honest reason, then:
    ```bash

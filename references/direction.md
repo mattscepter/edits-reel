@@ -90,5 +90,7 @@ If they like neither, ask what feels off before making more.
 - Captions: either the engine's, inside styled scenes, or Edits', in plain ones. Never both at once.
 - **Plan where the idea changes** before building: list each part of the reel and what the idea does there. A trick used in every shot stops being an idea. Four or five uses of the main one, then variations: words painted on a wall, crossed out, held still while shots change.
 - When someone lists things to camera ("guest count, food preference"), show those things over their voice instead of adding a list beside them.
+- **Set something up early and pay it off late, in the same place on screen.** A hollow FOOD on her chest at 5 s, filled in gold at 52 s when she says "sorted", works. The first try put the filled word behind her head for half a second, and viewers missed it.
+- For a brand reel, end on the first frame again with the brand in place of the question.
 - Let the idea develop: set it up, repeat it with a change, then pay it off at the end. Doing the same trick for 40 seconds is not a concept.
 - Run the critic and the fresh viewer on the full draft before the review page.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Put voice, music and effects under a picture from the scene engine.
 Usage: assemble.py <picture.mp4> <sound.json> <out.mp4>
-sound.json: {"voice":[{"file":"~/.../4096.MP4","in":0.95,"out":3.65,"at":1.214}],
+sound.json: {"voice":[{"file":"~/.../4096.MP4","in":0.95,"out":3.65,"at":1.214,"speed":1.0}],
              "music":{"file":"track.wav","start":0,"db":-4}, "sfx":"sfx_track.wav", "fadeOut":0.43}
 Voice comes from the camera files, every line is brought to the same level, and sits in the middle of both channels. Music dips just before each line, not after, or the first word is lost. Effects dip too.
 Prints how far the voice stands above everything else; aim for 6 dB or more on most half-seconds. Then run check_render.py."""
@@ -13,14 +13,14 @@ T = float(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", 
 end = -1
 for v in sorted(S.get("voice", []), key=lambda v: v["at"]):
     if v["at"] < end - .02: sys.exit(f"voice lines overlap at {v['at']} s: the one before runs to {end:.2f} s")
-    end = v["at"] + v["out"] - v["in"]
+    end = v["at"] + (v["out"] - v["in"]) / v.get("speed", 1)
 if os.path.exists(out) and os.path.samefile(pic, out): sys.exit("the output would overwrite the picture file")
 def rms(f, h=8000):
     x = array.array("h", subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout); return [20 * math.log10(max(1, math.sqrt(sum(v * v for v in x[i:i + h]) / h)) / 32768) for i in range(0, len(x) - h, h)]
 with tempfile.TemporaryDirectory() as t:
     a = ["-f", "lavfi", "-t", f"{T}", "-i", "anullsrc=r=48000:cl=mono"]; f = []; V = S.get("voice", [])
     for n, v in enumerate(V):      # each line to plain mono first: some cameras leave the channel layout unnamed, and a delay then moves only one side
-        ff("-ss", str(v["in"]), "-t", str(v["out"] - v["in"]), "-i", here(v["file"]), "-vn", "-ac", "1", "-ar", "48000", "-af", "highpass=f=90,dynaudnorm=f=200:g=9:m=8:p=0.8", f"{t}/v{n}.wav"); loud = sorted(rms(f"{t}/v{n}.wav", 1600))[-max(1, int((v["out"] - v["in"]) * 10 * .6)):]; gain = max(-8, min(14, -15 - sum(loud) / len(loud))); print(f"line {n + 1} at {v['at']} s: {gain:+.1f} dB"); d = v["out"] - v["in"]; a += ["-i", f"{t}/v{n}.wav"]
+        ff("-ss", str(v["in"]), "-t", str(v["out"] - v["in"]), "-i", here(v["file"]), "-vn", "-ac", "1", "-ar", "48000", "-af", f"highpass=f=90,dynaudnorm=f=200:g=9:m=8:p=0.8,atempo={v.get('speed', 1)}", f"{t}/v{n}.wav"); loud = sorted(rms(f"{t}/v{n}.wav", 1600))[-max(1, int((v["out"] - v["in"]) * 10 * .6)):]; gain = max(-8, min(14, -15 - sum(loud) / len(loud))); print(f"line {n + 1} at {v['at']} s: {gain:+.1f} dB"); d = (v["out"] - v["in"]) / v.get("speed", 1); a += ["-i", f"{t}/v{n}.wav"]
         f.append(f"[{n + 1}]volume={gain:.1f}dB,alimiter=limit=0.85:level=disabled,afade=t=in:d=0.03,afade=t=out:st={d - .08:.3f}:d=0.08,adelay={round(v['at'] * 1000)}:all=1[v{n}]")
     ff(*a, "-filter_complex", ";".join(f + ["[0]" + "".join(f"[v{n}]" for n in range(len(V))) + f"amix={len(V) + 1}:normalize=0:duration=first,pan=stereo|c0=c0|c1=c0[o]"]), "-map", "[o]", t + "/voice.wav")
     m = S.get("music"); inp = ["-i", t + "/voice.wav"] + (["-ss", str(m.get("start", 0)), "-i", here(m["file"])] if m else ["-f", "lavfi", "-i", "anullsrc"]) + (["-i", here(S["sfx"])] if S.get("sfx") else ["-f", "lavfi", "-i", "anullsrc"])

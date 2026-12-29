@@ -6,7 +6,7 @@ They look at frames and a transcript. **They can't hear.** Never report the soun
 
 ## Critic: compares
 
-Use it on the two openings, and on every full draft against the version before it. **Always compare; never ask for a score.** AI marks out of ten look exact and wander from one run to the next. "Which is better, and what is weakest?" gives answers you can act on.
+Use it on the two openings, and on every full draft against the version before it, or against a professional edit of the same footage if there is one. **Always compare; never ask for a score.** AI marks out of ten look exact and wander from one run to the next. "Which is better, and what is weakest?" gives answers you can act on.
 
 ```bash
 mkdir -p <work>/crit && cp a.mp4 <work>/crit/one.mp4 && cp b.mp4 <work>/crit/two.mp4

@@ -1,0 +1,135 @@
+{
+ "reel": "Example",
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "safeArea": {
+  "top": 0.47,
+  "bottom": 0.7,
+  "sidePadding": 80
+ },
+ "style": {
+  "name": "Example",
+  "cardBg": "#FFFFFF",
+  "ink": "#1C2321",
+  "muted": "#667470",
+  "accent": "#F0C46A",
+  "accentSoft": "#F7E3B5",
+  "radius": 28,
+  "fontDisplay": "Newsreader",
+  "fontBody": "Figtree"
+ },
+ "clips": [
+  {
+   "id": "t01-hook",
+   "kind": "title",
+   "start": 0,
+   "end": 1.5,
+   "frames": 45,
+   "words": [],
+   "props": {
+    "y": 0.13,
+    "scrim": "top",
+    "rows": [
+     {
+      "text": "Your hook",
+      "at": 0,
+      "size": 118
+     },
+     {
+      "text": "goes *here*",
+      "at": 0.1,
+      "size": 118
+     }
+    ]
+   }
+  },
+  {
+   "id": "t02-brand",
+   "kind": "title",
+   "start": 3,
+   "end": 5,
+   "frames": 60,
+   "words": [],
+   "props": {
+    "y": 0.075,
+    "scrim": "top",
+    "motion": "pop",
+    "rows": [
+     {
+      "text": "BRAND",
+      "at": 0,
+      "size": 128,
+      "font": "brand"
+     },
+     {
+      "text": "one *promise*",
+      "at": 0.27,
+      "size": 78
+     }
+    ]
+   }
+  },
+  {
+   "id": "t03-points",
+   "kind": "title",
+   "start": 6,
+   "end": 10,
+   "frames": 120,
+   "words": [],
+   "props": {
+    "y": 0.1,
+    "scrim": "top",
+    "align": "left",
+    "rows": [
+     {
+      "text": "First point",
+      "at": 0.1,
+      "tick": true,
+      "size": 96
+     },
+     {
+      "text": "Second point",
+      "at": 1.4,
+      "tick": true,
+      "size": 96,
+      "gap": 22
+     },
+     {
+      "text": "Third point",
+      "at": 2.7,
+      "tick": true,
+      "size": 96,
+      "gap": 22
+     }
+    ]
+   }
+  },
+  {
+   "id": "t04-end",
+   "kind": "title",
+   "start": 10,
+   "end": 13,
+   "frames": 90,
+   "words": [],
+   "props": {
+    "y": 0.72,
+    "hold": true,
+    "scrim": "bottom",
+    "rows": [
+     {
+      "text": "BRAND",
+      "at": 0.05,
+      "size": 104,
+      "font": "brand"
+     },
+     {
+      "text": "Call to *book*",
+      "at": 0.35,
+      "size": 72
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Reel storyboard</title>
+<meta name="claude:search" content="A storyboard for reviewing a short vertical video scene by scene. Each scene plays from the locked cut, with its spoken line, the planned text, sound and transition; the reviewer changes any of them, types notes and approves. A two-column review tool with a player and a timeline.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&amp;family=IBM+Plex+Mono&amp;family=Newsreader:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <h1 id="title"></h1><span class="chip" id="version" hidden></span>
+      <div class="actions">
+        <button type="button" class="btn ask-btn" id="btn-open" hidden></button>
+        <button type="button" class="btn quiet" id="btn-reel" aria-haspopup="dialog">Whole-reel note</button>
+        <button type="button" class="btn outline" id="btn-copy" hidden>Copy notes</button>
+        <button type="button" class="btn filled" id="btn-approve">Approve</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <ol class="list-col beats" id="beats" aria-label="Scenes"></ol>
+    <div class="detail-col" id="detail-col">
+      <section class="stage" id="stage" aria-label="Player">
+        <div class="pv" id="pv">
+          <video id="video" playsinline preload="auto"></video>
+          <img class="pv-still" id="pv-still" alt="" hidden><p class="pv-blank" id="pv-blank" hidden><span></span></p>
+          <div class="pv-broll">Stock clip goes here</div>
+          <div class="pv-head" id="pv-head"></div>
+          <div class="pv-stack">
+            <div class="pv-label" id="pv-label"></div>
+            <div class="pv-cap" id="pv-cap"></div>
+            <div class="pv-card" id="pv-card"></div>
+          </div>
+          <button type="button" class="pv-play" id="btn-scene" aria-label="Play this scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+        </div>
+      </section>
+
+      <section class="detail" id="detail" aria-label="Selected scene">
+        <div class="d-head">
+          <h2 id="d-title"></h2>
+          <span class="d-nav">
+            <button type="button" class="btn icon" id="btn-prev" aria-label="Previous scene">‹</button>
+            <button type="button" class="btn icon" id="btn-next" aria-label="Next scene">›</button>
+          </span>
+        </div>
+        <p id="d-desc"></p>
+        <div class="flag" id="flag"><p id="d-flag"></p><div class="treatments" id="answers"></div></div>
+        <div class="plan-only"><textarea id="f-note" rows="2" aria-label="Your note" placeholder="Type what you'd change"></textarea></div>
+        <form class="review-only" id="pin-form">
+          <textarea id="f-pin" rows="2" aria-label="Your note at this moment" placeholder="Pause where you want a change, then type it"></textarea>
+          <button type="submit" class="btn outline" id="btn-pin">Add at 0:00</button>
+        </form>
+        <ol class="pins review-only" id="pins" aria-label="Your notes in this scene"></ol>
+        <div class="review-only layers" id="layers"></div>
+        <div class="plan-only">
+          <h3 id="l-treatment">Show as</h3>
+          <div class="treatments" id="treatments" role="group" aria-labelledby="l-treatment"></div>
+          <textarea id="f-k-custom" rows="2" hidden aria-label="Describe what should be on screen" placeholder="Describe what should be on screen"></textarea>
+        </div>
+        <div class="plan-only">
+          <label class="label" for="f-onscreen">Text on screen</label>
+          <textarea id="f-onscreen" rows="1" placeholder="None"></textarea>
+        </div>
+        <div id="words-block" class="plan-only">
+          <h3 id="l-words">Text appears on</h3>
+          <div class="words" id="words" role="group" aria-labelledby="l-words"></div>
+        </div>
+        <div class="pair plan-only">
+          <div>
+            <label class="label" for="f-sound">Sound effect</label>
+            <select id="f-sound"></select>
+            <input type="text" id="f-sound-custom" autocomplete="off" hidden aria-label="Describe the sound" placeholder="Describe the sound">
+          </div>
+          <div>
+            <label class="label" for="f-transition">Transition in</label>
+            <select id="f-transition"></select>
+            <input type="text" id="f-transition-custom" autocomplete="off" hidden aria-label="Describe the transition" placeholder="Describe it">
+          </div>
+        </div>
+        <div id="query-field" class="plan-only">
+          <label class="label" for="f-query">Stock clip to find</label>
+          <input type="text" id="f-query" autocomplete="off">
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="timeline">
+    <button type="button" class="btn filled play-all" id="btn-all"></button>
+    <div class="track" id="track"><div class="segments" id="segments"></div><i class="head" id="head"></i></div>
+    <span class="mono" id="clock"></span>
+  </footer>
+</div>
+
+<p class="toast" id="toast" role="status" hidden></p>
+<dialog class="fallback" id="reel-dialog" aria-labelledby="reel-title">
+  <div class="fallback-body">
+    <h2 id="reel-title">Whole-reel note</h2>
+    <textarea id="f-reel" rows="5" aria-labelledby="reel-title" placeholder="For example: calmer music, bigger captions"></textarea>
+    <button type="button" class="btn filled" id="btn-reel-close">Done</button>
+  </div>
+</dialog>
+<dialog class="fallback" id="fallback" aria-labelledby="fb-title">
+  <div class="fallback-body">
+    <h2 id="fb-title">Copy this into the chat</h2>
+    <textarea id="fb-text" rows="10" readonly aria-labelledby="fb-title"></textarea>
+    <button type="button" class="btn outline" id="btn-fb-close">Close</button>
+  </div>
+</dialog>
+<script src="beats.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

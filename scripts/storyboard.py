@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Build the storyboard: one self-contained page that plays the locked cut scene by scene.
+Usage: storyboard.py <work_dir> <cut.json> <storyboard.json> <out.html>
+Review of the edited draft, same page, before the final export:
+       storyboard.py ... <out.html> --review <draft.mp4> --version "Draft 1" [--graphics graphics.json] [--sfx sfx.json] [--captions captions.json]
+  It plays the draft and lists every motion graphic, caption and sound in the scene where it starts.
+No cut yet, or no footage or ffmpeg here: same page, played on a clock with a picture or placeholder per scene:
+       storyboard.py --plan <storyboard.json> <out.html>
+  Scenes then take "secs" (default: from the length of "say") and "image" (a .jpg/.png of the clip) instead of "shots".
+cut.json is the locked cut (see coverage.py). Add "lut": "<file.cube>" to a shot to show corrected colour.
+storyboard.json: {"id","title","scenes":[{"shots":2, "k", "desc", ...}]}
+  shots      how many shots of the cut this scene covers, in order (default 1)
+  k          footage face label quote chart list broll headline punch number post notes phone screenshot text split
+  desc       one plain sentence: what the viewer sees
+  say        the spoken line, in the spelling captions will use. Leave out when nobody speaks
+  text       words on screen (*word* = accent, \\n = new line, " · " between list items); textLow: true puts them low
+  on         the word the text appears on (must be in "say")
+  sound      none movement arrival build-up text tick emphasis ambience     transition  none dissolve fade blur zoom_in zoom_out
+             zoom_in_out quick_pan slide_left slide_up wipe_left wipe_timeline light_wipe fade_flicker shake. For either, "other:your words" also works
+  query      what to look for, when k is broll      question  {"ask","options":[...]}"""
+import argparse, base64, json, os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+P = argparse.ArgumentParser(); path = lambda a: os.path.abspath(os.path.expanduser(a))
+P.add_argument("files", nargs="+", type=path); P.add_argument("--plan", action="store_true")
+for a in ("--review", "--graphics", "--sfx", "--captions"): P.add_argument(a, type=path)
+P.add_argument("--version", default="Draft"); A = P.parse_args()
+def stop(m): sys.exit(m + "\nFix this and run it again. Do not write a storyboard page by hand: this script is the only way to make one.")
+def load(f, why):
+    if not os.path.exists(f): stop(f"{f} is missing. {why}")
+    try: return json.load(open(f))
+    except ValueError as e: stop(f"{f} is not valid JSON: {e}")
+if len(A.files) != (2 if A.plan else 4): stop("needs --plan <storyboard.json> <out.html>, or <work_dir> <cut.json> <storyboard.json> <out.html>")
+if A.plan and A.review: stop("--review needs the cut, so it can't be used with --plan")
+work, cutf, src, out = [None, None] * A.plan + A.files
+D = load(src, "Write the scenes first; the format is at the top of this script.")
+if not D.get("scenes") or not D.get("id") or not D.get("title"): stop(f'{src} needs "id", "title" and at least one scene in "scenes"')
+NOCUT = "If there is no cut yet, use --plan."
+if A.plan:      # one stand-in shot per scene
+    C = {}; shots = []
+    for x in D["scenes"]: x["shots"] = 1; shots.append({"clip": None, "in": 0, "out": float(x.get("secs") or max(2, len(x.get("say", "").split()) / 2.6 + .4))})
+else:
+    C = {c["id"]: c for c in load(work + "/clips.json", "Run intake.py on the footage first. " + NOCUT)["clips"]}; shots = load(cutf, NOCUT).get("shots")
+    if not shots: stop(f"{cutf} has no shots. {NOCUT}")
+    for s in shots:
+        if s["clip"] not in C: stop(f"clip {s['clip']} is in the cut but not in {work}/clips.json. Run intake.py on it.")
+        if not A.review and not os.path.exists(C[s["clip"]]["proxy"]): stop(f"the small copy of clip {s['clip']} is missing ({C[s['clip']]['proxy']}). Run intake.py again.")
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"): stop("ffmpeg is not installed. See references/setup.md, or use --plan for a page without video.")
+heard = json.load(open(work + "/words.json")) if work and os.path.exists(work + "/words.json") else {}
+KINDS = "footage face label quote chart list broll headline punch number post notes phone screenshot text split".split(); bad = []
+SOUNDS = "none movement arrival build-up text tick emphasis ambience".split()
+CUTS = "none dissolve fade blur zoom_in zoom_out zoom_in_out quick_pan slide_left slide_up wipe_left wipe_timeline light_wipe fade_flicker shake".split(); FPS = 30
+t = 0
+for s in shots:      # whole frames, so the page and the video agree
+    s["f"] = round((t + s["out"] - s["in"]) * FPS) - round(t * FPS); s["start"] = round(t * FPS) / FPS; t += s["out"] - s["in"]
+total = sum(s["f"] for s in shots) / FPS; beats = []; k = i = 0
+for n, x in enumerate(D["scenes"], 1):
+    own = shots[k:k + x.get("shots", 1)]; k += x.get("shots", 1)
+    if len(own) != x.get("shots", 1): bad.append(f"scene {n}: runs past the end of the cut"); break
+    a, e = own[0]["start"], own[-1]["start"] + own[-1]["f"] / FPS
+    if x.get("k") not in KINDS: bad.append(f"scene {n}: unknown k {x.get('k')}")
+    if not x.get("desc", "").strip(): bad.append(f"scene {n}: needs desc")
+    for key, ok in (("sound", SOUNDS), ("transition", CUTS)):
+        if x.get(key, "none") not in ok and not str(x[key]).startswith("other:"): bad.append(f"scene {n}: unknown {key} {x[key]}. Use one of {' '.join(ok)}, or other:your words")
+    say = x.get("say", "").split()
+    real = [s["start"] + w["s"] - s["in"] for s in own for w in heard.get(s["clip"], []) if s["in"] - .1 <= w["s"] < s["out"]]
+    if say and len(real) == len(say): times = real
+    else:      # different spelling or word count: spread the line over the scene
+        size = [len(w) + 2 for w in say]; times = [a + .1 + (e - a - .3) * sum(size[:q]) / sum(size) for q in range(len(say))]
+        if say and not A.plan: print(f"scene {n}: heard {len(real)} words, line has {len(say)}; caption times are estimated")
+    ws = [dict(i=i + q, t=w, s=round(z, 2)) for q, (w, z) in enumerate(zip(say, times))]; i += len(ws); anchor = ws[0]["i"] if ws else None
+    if x.get("on"):
+        hit = [w["i"] for w in ws if w["t"].strip(".,!?").lower() == x["on"].lower()]
+        if hit: anchor = hit[0]
+        else: bad.append(f"scene {n}: '{x['on']}' is not in the line")
+    beats.append(dict(n=n, s=round(a, 3), e=round(e, 3), k=x.get("k"), desc=x.get("desc", ""), onscreen=x.get("text", ""), textLow=x.get("textLow", False), sound=x.get("sound", "none"), transition=x.get("transition", "none"), query=x.get("query", ""), question=x.get("question"), anchor=anchor, words=ws))
+if not bad and k != len(shots): bad.append(f"scenes cover {k} of {len(shots)} shots")
+if bad: stop("\n".join(bad))
+
+if A.review:
+    dur = lambda f: float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]))
+    if abs(dur(A.review) - total) > .1: sys.exit(f"the draft is {dur(A.review):.2f} s but cut.json adds up to {total:.2f}. Update cut.json to the cut that was exported.")
+    def add(t, layer):
+        b = next((b for b in beats if t < b["e"] - .001), beats[-1]); b.setdefault("layers", []).append(dict(at=round(t, 2), **layer))
+    if A.graphics:
+        for c in json.load(open(A.graphics))["clips"]:
+            p = c["props"]; title = c["kind"] == "title"; words = {w["i"]: w["text"] for w in c.get("words", [])}
+            if title: txt = "\n".join(r["text"] for r in p["rows"])
+            elif p.get("lines"): txt = "\n".join(l.get("text") or " ".join(words.get(q, "") for q in range(l["fromWord"], l["toWord"] + 1)) for l in p["lines"])
+            else: txt = "\n".join(" ".join(str(x[k]) for k in ("value", "label", "text") if x.get(k) is not None) for x in p.get("items") or p.get("bars") or [])
+            txt = txt.replace("*", ""); y = p.get("y", .5)
+            add(c["start"], dict(id=c["id"], type="graphic", name=txt.split("\n")[0], text=txt, card=not title, motion=p.get("motion", "rise"), place="top" if y < .35 else "middle" if y < .62 else "bottom", size="same"))
+    if A.captions:
+        for n, c in enumerate(json.load(open(A.captions)), 1): add(c["s"], dict(id=f"c{n}", type="caption", name=c["text"], text=c["text"]))
+    if A.sfx:
+        F = json.load(open(A.sfx)); KNOWN = dict(pop="text", hit="arrival", swish="movement", whoosh="movement", tick="tick", riser="build-up")
+        for n, c in enumerate(F["cues"], 1): add(c["at"], dict(id=f"s{n}", type="sound", name=c["why"], sound=KNOWN.get(c["sound"], "other:" + F["sounds"][c["sound"]]["make"])))
+
+clip = None
+if A.plan:
+    for b, x in zip(beats, D["scenes"]):
+        if x.get("image"):
+            f = os.path.join(os.path.dirname(src), os.path.expanduser(x["image"]))
+            if not os.path.exists(f): stop(f"scene {b['n']}: picture {f} is missing")
+            raw = open(f, "rb").read()
+            if len(raw) > 1e6: stop(f"scene {b['n']}: picture is over 1 MB. Make it about 540 pixels wide.")
+            b["still"] = f"data:image/{'png' if f.lower().endswith('png') else 'jpeg'};base64," + base64.b64encode(raw).decode()
+        else:
+            svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 162 288"><rect width="162" height="288" fill="#2a3331"/><text x="81" y="160" fill="#a9b8b4" font-family="sans-serif" font-size="48" text-anchor="middle">{b["n"]}</text></svg>'
+            b["still"] = "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(); b["blank"] = True
+else:
+  with tempfile.TemporaryDirectory() as tmp:
+      inp, f = [], []
+      for q, s in enumerate(shots):
+          c = C[s["clip"]]; d = s["f"] / FPS; inp += ["-ss", f"{s['in']:.3f}", "-t", f"{d + .2:.3f}", "-i", c["proxy"]]
+          lut = "lut3d=file='%s'," % os.path.expanduser(s["lut"]) if s.get("lut") else ""
+          f.append(f"[{q}:v]{lut}scale=540:960:force_original_aspect_ratio=increase,crop=540:960,setsar=1,fps={FPS},tpad=stop_mode=clone:stop_duration=1,trim=end_frame={s['f']},setpts=PTS-STARTPTS[v{q}]")
+          f.append((f"[{q}:a]aresample=48000,aformat=channel_layouts=mono,apad," if c.get("audioTracks", 1) else "anullsrc=r=48000:cl=mono,") + f"atrim=end={d:.5f},asetpts=PTS-STARTPTS[a{q}]")
+      f.append("".join(f"[v{q}][a{q}]" for q in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=1[v][m];[m]volume=9dB,alimiter=limit=0.8:level=disabled[a]")
+      mp4 = tmp + "/cut.mp4"
+      if A.review:      # text has to be readable, so a larger picture, with the bit rate set by what fits in one page
+          rate = min(1700, int(7 * 8000 / total) - 110)
+          r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", A.review, "-vf", "scale=720:1280", "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-maxrate", f"{rate}k", "-bufsize", f"{2 * rate}k", "-g", "15", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "110k", "-movflags", "+faststart", mp4], capture_output=True, text=True)
+      else: r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", *inp, "-filter_complex", ";".join(f), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-maxrate", "1100k", "-bufsize", "2200k", "-g", "15", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "80k", "-movflags", "+faststart", mp4], capture_output=True, text=True)
+      if r.returncode: sys.exit("could not build the cut video: " + r.stderr[-800:])
+      got = float(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=duration", "-of", "csv=p=0", mp4]))
+      if abs(got - total) > .05: sys.exit(f"cut video is {got:.2f} s, expected {total:.2f}")
+      def still(b):
+          j = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{b['s'] + (b['e'] - b['s']) * .6:.2f}", "-i", mp4, "-frames:v", "1", "-vf", "scale=162:-2", "-q:v", "4", "-f", "mjpeg", "-"], check=True, capture_output=True).stdout
+          b["still"] = "data:image/jpeg;base64," + base64.b64encode(j).decode()
+      with ThreadPoolExecutor(6) as ex: list(ex.map(still, beats))
+      clip = base64.b64encode(open(mp4, "rb").read()).decode()
+if A.review: D["id"] += "-review-" + re.sub(r"\W+", "-", A.version.lower())
+data = "window.STORYBOARD = " + json.dumps(dict(id=D["id"], title=D["title"], mode="review" if A.review else "plan", version=A.version, duration=round(total, 3), beats=beats, video=clip), ensure_ascii=False).replace("<", "\\u003c") + ";"
+tpl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets/storyboard"); read = lambda n: open(f"{tpl}/{n}").read()
+esc = D["title"].replace("&", "&amp;").replace("<", "&lt;"); h = read("index.html")
+for a, b in (("<title>Reel storyboard</title>", f"<title>{esc}</title>"), ('<link rel="stylesheet" href="styles.css">', "<style>\n" + read("styles.css") + "</style>"),
+             ('<script src="app.js"></script>', "<script>\n" + read("app.js") + "</script>"), ('<script src="beats.js"></script>', f"<script>{data}</script>")):
+    assert h.count(a) == 1, a
+    h = h.replace(a, b)
+if len(h) > 15.5e6: sys.exit("page is too big to publish; raise crf in this script")
+os.makedirs(os.path.dirname(out), exist_ok=True); open(out, "w").write(h)
+print(len(beats), "scenes,", sum(bool(b["question"]) for b in beats), "with a question,", f"{total:.2f} s,", round(len(h) / 1e6, 1), "MB ->", out)

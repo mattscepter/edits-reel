@@ -1,0 +1,46 @@
+{
+ "duration": 13,
+ "sounds": {
+  "pop": {
+   "make": "a soft bubbly UI pop",
+   "peakAt": 0.01,
+   "max": 0.3,
+   "db": -19
+  },
+  "hit": {
+   "make": "a soft deep muted impact thump",
+   "peakAt": 0.02,
+   "max": 0.5,
+   "db": -15
+  },
+  "tick": {
+   "make": "a small soft click tick",
+   "peakAt": 0.01,
+   "max": 0.2,
+   "db": -21
+  },
+  "swish": {
+   "make": "a fast airy whoosh swish for a video cut",
+   "peakAt": 0.12,
+   "max": 0.45,
+   "db": -19
+  }
+ },
+ "cues": [
+  {
+   "sound": "pop",
+   "at": 0.05,
+   "why": "hook text"
+  },
+  {
+   "sound": "hit",
+   "at": 3.02,
+   "why": "brand lands"
+  },
+  {
+   "sound": "tick",
+   "at": 6.1,
+   "why": "first point"
+  }
+ ]
+}

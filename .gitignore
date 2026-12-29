@@ -1,0 +1,12 @@
+# This computer only
+local.md
+.env
+__pycache__/
+.DS_Store
+node_modules/
+*.skill
+# Footage and finished reels never belong here
+*.mov
+*.mp4
+*.wav
+*.zip

@@ -5,7 +5,7 @@ A Claude Code skill that turns raw footage into a finished vertical reel with th
 ## Install on a computer
 
 ```bash
-git clone <repo address> ~/.claude/skills/edits-reel
+git clone https://github.com/mattscepter/edits-reel.git ~/.claude/skills/edits-reel
 ```
 
 Start a new Claude Code session and say: "Run the edits-reel setup check and help me install what's missing."

@@ -30,7 +30,7 @@ Contents: Quick install · Edits app and connector · Whisper · Graphics engine
 
 ## Quick install
 
-Install the skill itself by cloning its repo, or unpacking the `.skill` file, into `~/.claude/skills/edits-reel`, then start a new Claude session (`README.md` has the commands). Then, on a new Mac, in this order. Each line on its own:
+Install the skill itself with npx, or by unpacking the `.skill` file into `~/.claude/skills/edits-reel`, then start a new Claude session (`README.md` has the commands). Then, on a new Mac, in this order. Each line on its own:
 
 ```bash
 xcode-select --install

@@ -56,7 +56,7 @@ Then check that the Edits tools are in this session (`mcp__edits__*`, through To
 | Graphics engine | `~/Reels/graphics-engine/` (first time: copied from this skill's `assets/graphics-engine/`, see setup) |
 | Scripts | `scripts/` in this skill's own folder. Run them by full path |
 
-**If this skill's folder has a `local.md`, read it first.** It holds this computer's settings and notes. Its `Projects folder:` line replaces `~/Reels` everywhere in these instructions, and its notes win over the general ones here. Without it, use `~/Reels`.
+**If `~/.config/edits-reel/local.md` exists, read it first.** It holds this computer's settings and notes. Its `Projects folder:` line replaces `~/Reels` everywhere in these instructions, and its notes win over the general ones here. Without it, use `~/Reels`.
 
 Start each reel in a fresh session: a long chat re-reads itself on every step, which uses most of the tokens. If the user asks for token use, read it from the session log rather than estimating.
 
@@ -188,7 +188,7 @@ Then make the next draft, list what changed in plain words, and update the revie
 
 **Final export**, only after "approved": if the approval came with changes, make them and show that draft first. Copy the approved draft to `<Name> reel - final.mp4` in the project folder; it is already full quality, so don't encode it again.
 
-Save lasting corrections in `references/style.md` with the date, so the next reel starts from them. Leave out client names: that file is shared. Anything private or about this computer goes in `local.md`. Tell the user what you added. If the skill folder is a git repo, offer to commit and push so their other computers get it too.
+Save lasting corrections in `references/style.md` with the date, so the next reel starts from them. Leave out client names: that file is shared. Anything private or about this computer goes in `~/.config/edits-reel/local.md`. Tell the user what you added. If the skill folder is a git repo they can push to, offer to commit and push so their other computers get it too. If it isn't (installed with npx or from a file), an update replaces the whole folder, so put every correction in `~/.config/edits-reel/local.md` instead.
 
 ## What the user sees at each stop
 

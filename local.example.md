@@ -1,6 +1,6 @@
 # This computer
 
-Copy this file to `local.md` in the same folder and change it. `local.md` stays on this computer: git ignores it.
+Copy this file to `~/.config/edits-reel/local.md` and change it. It stays on this computer and survives updates, because it is outside the skill folder.
 
 Projects folder: ~/Reels
 Never publish: client name, city, phone number

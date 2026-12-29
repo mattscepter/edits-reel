@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as t:
         page("storyboard with video", t, t + "/cut.json", t + "/s.json", t + "/cut.html")
 
 # 3. nothing private
-local = read("local.md") if os.path.exists(R + "/local.md") else ""
+mine = os.path.expanduser("~/.config/edits-reel/local.md"); local = open(mine, encoding="utf-8").read() if os.path.exists(mine) else ""
 words = [w.strip() for l in re.findall(r"^Never publish:(.*)$", local, re.M) for w in l.split(",") if w.strip()]
 rules = [("a home folder path", r"/Users/\w+|/home/\w+"), ("an email address", r"[\w.+-]+@[\w-]+\.(?:com|net|org|in|io|co)\b"), ("a key", r"(?:_KEY|TOKEN|SECRET)\s*=\s*['\"]?[\w-]{12,}|Bearer [\w-]{12,}|\bsk-[\w-]{16,}|\bgh[pousr]_\w{20,}")]
 rules += [("a private word", r"(?<!\w)" + re.escape(w) + r"(?!\w)") for w in words]
@@ -47,5 +47,5 @@ for f in files:
     except UnicodeDecodeError: continue
     for what, rule in rules:
         for m in re.finditer(rule, s, re.I if what == "a private word" else 0): bad.append(f"{f}:{s[:m.start()].count(chr(10)) + 1} has {what}")
-done.append("private details" + ("" if words else " (add a 'Never publish:' line to local.md to check client names too)"))
+done.append("private details" + ("" if words else " (add a 'Never publish:' line to ~/.config/edits-reel/local.md to check client names too)"))
 print("Checked: " + "; ".join(done)); print("\n".join("PROBLEM  " + b for b in bad) if bad else "All good."); sys.exit(bool(bad))

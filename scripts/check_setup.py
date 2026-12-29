@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Check everything the edits-reel workflow needs. Read-only: installs nothing, prints no keys.
-Projects live in ~/Reels, or wherever REELS_HOME or the 'Projects folder:' line in local.md says.
+Projects live in ~/Reels, or wherever REELS_HOME or the 'Projects folder:' line in ~/.config/edits-reel/local.md says.
 Usage: check_setup.py      Exit code 1 if something required is missing. How to fix each line: references/setup.md"""
 import glob, os, platform, re, shutil, subprocess, sys
-H = os.path.expanduser; L = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/local.md"
+H = os.path.expanduser; L = H("~/.config/edits-reel/local.md")
 set_in = re.search(r"^Projects folder:\s*(.+?)\s*$", open(L).read(), re.M) if os.path.exists(L) else None
 V = os.path.abspath(H(os.environ.get("REELS_HOME") or (set_in and set_in[1]) or "~/Reels")); G = V + "/graphics-engine"; rows = []
 def out(*c):

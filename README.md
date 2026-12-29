@@ -4,13 +4,15 @@ A Claude Code skill that turns raw footage into a finished vertical reel with th
 
 ## Install on a computer
 
+Needs Node 22.20 or later, and a GitHub sign-in that can see this repo (`gh auth login`).
+
 ```bash
-git clone https://github.com/mattscepter/edits-reel.git ~/.claude/skills/edits-reel
+npx skills add mattscepter/edits-reel -g -a claude-code --copy -y
 ```
 
 Start a new Claude Code session and say: "Run the edits-reel setup check and help me install what's missing."
 
-Projects go in `~/Reels`. To use another folder, copy `local.example.md` to `local.md` and change the first line.
+Projects go in `~/Reels`. To use another folder, copy `local.example.md` to `~/.config/edits-reel/local.md` and change the first line.
 
 | Computer | What works |
 |---|---|
@@ -20,20 +22,27 @@ Projects go in `~/Reels`. To use another folder, copy `local.example.md` to `loc
 ## Update
 
 ```bash
-git -C ~/.claude/skills/edits-reel pull --rebase --autostash
+npx skills update edits-reel -g
 ```
 
-Then start a new Claude session.
+Then start a new Claude session. The update replaces the whole skill folder, so keep your own settings in `~/.config/edits-reel/local.md`, not in here.
 
 ## Change it
 
-Turn on the check once on each computer you make changes from:
+On a computer you make changes from, use git instead of npx, and turn on the check once:
 
+```bash
+git clone https://github.com/mattscepter/edits-reel.git ~/.claude/skills/edits-reel
+```
 ```bash
 git -C ~/.claude/skills/edits-reel config core.hooksPath .githooks
 ```
+To update that copy:
+```bash
+git -C ~/.claude/skills/edits-reel pull --rebase --autostash
+```
 
-Edit the skill, commit and push. Before each commit, `scripts/self_check.py` builds a storyboard, confirms it is the real template, and looks for private details. Then update the other computers.
+Edit the skill, commit and push. Before each commit, `scripts/self_check.py` builds a storyboard, confirms it is the real template, and looks for private details. Then run the npx update on the other computers.
 
 ## Share it as one file
 

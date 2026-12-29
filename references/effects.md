@@ -42,11 +42,13 @@ The `full` and `cut` layers of one shot need the same `src`, or the person doubl
 
 | Layer | Fields | Use when | Avoid when |
 |---|---|---|---|
-| `word` | `text y w font color enter` (still, slam, whip, rise, spread, fade), `exit:"none"`, `onSurface` to print it on a cloth or wall | One to three words that carry the line | It repeats the caption for a whole sentence |
+| `word` | `text y w font color enter` (still, slam, whip, rise, spread, fade), `exit:"none"`, `strike` (seconds: crosses the word out), `onSurface` to print it on a cloth or wall | One to three words that carry the line | It repeats the caption for a whole sentence |
 | `letters` | `text x y w h gap papers placed every` | Playful, handmade, festive | Serious or premium brands; more than about 8 letters a line |
 | `strip` | `text y size rot color ink` | A second, quieter line | More than two on screen |
 | `stamp` | `text y rot ink` | A verdict: PERFECT, SOLD OUT | More than once in a reel |
 | `bunting` | `text y papers` | Celebration, a word of 4 to 8 letters | Anything not festive |
+
+**Read every big word with the sound off.** Someone who says "no tension" next to a giant TENSION is advertising tension. Strike it out, or show the opposite. Same for a word whose picture shows something else.
 
 Spelling, prices and numbers come from the footage or the user, never from you.
 
@@ -101,7 +103,7 @@ Spelling, prices and numbers come from the footage or the user, never from you.
 - Any position, scale, turn, blur or dim can be a number or keyframes: `[[time, value], [time, value, "in"]]`. Eases: `out` (default), `in`, `both`, `line`, `hold`.
 - `style` sets the caption look and how cut-outs behave: `room` or `paper`. Everything else can be mixed freely.
 - `from` and `to` on a layer are optional. `papers` is needed for `letters` and `bunting`.
-- `captionY` moves the captions (default 1478): off hands and faces.
+- `captionSize` (default 62) and `captionY` (default 1478) set the captions: off hands and faces.
 - **Choose type for this reel.** Any font installed on the Mac works by its name, such as Futura or Bodoni 72. Built in as well: Rozha, Cinzel, Hanken, Dela, Newsreader. Add web fonts in `src/scenes/kit.tsx`. Using the same faces every time is how a style becomes a template.
 
 ## Adding one

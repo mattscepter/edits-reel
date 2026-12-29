@@ -88,5 +88,7 @@ If they like neither, ask what feels off before making more.
 - Take the picked concept through the storyboard. Its rules go at the top of `brief.md`.
 - **Whole scenes come from the scene engine** as finished picture without sound, one file per run of styled scenes. Put them in Edits in place of those shots, so the user can still trim and rearrange, and add the voice, music and effects there. Shots that stay as plain footage remain normal clips.
 - Captions: either the engine's, inside styled scenes, or Edits', in plain ones. Never both at once.
+- **Plan where the idea changes** before building: list each part of the reel and what the idea does there. A trick used in every shot stops being an idea. Four or five uses of the main one, then variations: words painted on a wall, crossed out, held still while shots change.
+- When someone lists things to camera ("guest count, food preference"), show those things over their voice instead of adding a list beside them.
 - Let the idea develop: set it up, repeat it with a change, then pay it off at the end. Doing the same trick for 40 seconds is not a concept.
 - Run the critic and the fresh viewer on the full draft before the review page.

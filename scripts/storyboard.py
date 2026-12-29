@@ -24,6 +24,7 @@ P = argparse.ArgumentParser(); path = lambda a: os.path.abspath(os.path.expandus
 P.add_argument("files", nargs="+", type=path); P.add_argument("--plan", action="store_true")
 for a in ("--review", "--graphics", "--sfx", "--captions"): P.add_argument(a, type=path)
 P.add_argument("--version", default="Draft"); A = P.parse_args()
+num = lambda b: float(b.decode().strip().split(",")[0])      # some ffprobe versions end the line with a comma
 def stop(m): sys.exit(m + "\nFix this and run it again. Do not write a storyboard page by hand: this script is the only way to make one.")
 def load(f, why):
     if not os.path.exists(f): stop(f"{f} is missing. {why}")
@@ -77,7 +78,7 @@ if not bad and k != len(shots): bad.append(f"scenes cover {k} of {len(shots)} sh
 if bad: stop("\n".join(bad))
 
 if A.review:
-    dur = lambda f: float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]))
+    dur = lambda f: num(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]))
     if abs(dur(A.review) - total) > .1: sys.exit(f"the draft is {dur(A.review):.2f} s but cut.json adds up to {total:.2f}. Update cut.json to the cut that was exported.")
     def add(t, layer):
         b = next((b for b in beats if t < b["e"] - .001), beats[-1]); b.setdefault("layers", []).append(dict(at=round(t, 2), **layer))
@@ -122,7 +123,7 @@ else:
           r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", A.review, "-vf", "scale=720:1280", "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-maxrate", f"{rate}k", "-bufsize", f"{2 * rate}k", "-g", "15", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "110k", "-movflags", "+faststart", mp4], capture_output=True, text=True)
       else: r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", *inp, "-filter_complex", ";".join(f), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-maxrate", "1100k", "-bufsize", "2200k", "-g", "15", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "80k", "-movflags", "+faststart", mp4], capture_output=True, text=True)
       if r.returncode: sys.exit("could not build the cut video: " + r.stderr[-800:])
-      got = float(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=duration", "-of", "csv=p=0", mp4]))
+      got = num(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=duration", "-of", "csv=p=0", mp4]))
       if abs(got - total) > .05: sys.exit(f"cut video is {got:.2f} s, expected {total:.2f}")
       def still(b):
           j = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{b['s'] + (b['e'] - b['s']) * .6:.2f}", "-i", mp4, "-frames:v", "1", "-vf", "scale=162:-2", "-q:v", "4", "-f", "mjpeg", "-"], check=True, capture_output=True).stdout

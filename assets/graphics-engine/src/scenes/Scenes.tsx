@@ -5,7 +5,7 @@ import {R, Track, face, fit, torn, tw, useFonts, val} from "./kit";
 /** Full-picture scenes, described in scenes.json. A scene is a stack of layers, back to front. Fields: references/effects.md */
 type L = {type: string; from?: number; to?: number; [k: string]: any};
 type Data = {fps: number; width: number; height: number; duration: number; style: "room" | "paper"; colors: Record<string, string>; fonts?: Record<string, string>; papers?: [string, string][];
-  media: Record<string, {offset: number; fps: number; frames: number}>; captions?: {from: number; to: number; words: [string, number][]}[]; captionY?: number; scenes: {from: number; to: number; layers: L[]}[]};
+  media: Record<string, {offset: number; fps: number; frames: number}>; captions?: {from: number; to: number; words: [string, number][]}[]; captionY?: number; captionSize?: number; scenes: {from: number; to: number; layers: L[]}[]};
 const D = getInputProps() as unknown as Data;      // each render gets its own, so several can run at once
 const PAPER = D.style === "paper", INK = "#22100E";
 const col = (c: string | undefined, d: string) => (c ? D.colors[c] ?? c : D.colors[d] ?? d);
@@ -36,7 +36,7 @@ WORK.word = ({l, t, k}) => {
   const st: React.CSSProperties = e === "slam" ? {transform: `scale(${1.7 - 0.7 * p})`, filter: `blur(${b}px)`} : e === "whip" ? {transform: `translateX(${(1 - p) * -1150}px) skewX(${(1 - p) * -14}deg)`, filter: `blur(${b}px)`}
     : e === "rise" ? {transform: `translateY(${(1 - tw(k, -1, 13, 0, 1)) * 620}px)`} : e === "spread" ? {transform: `scaleX(${0.35 + 0.65 * tw(k, -1, 12, 0, 1)})`, opacity: tw(k, -1, 3, 0, 1)} : e === "fade" ? {opacity: tw(k, 0, 8, 0, 1)} : {};
   const out = l.exit === "none" ? 0 : tw(t, l.to! - 0.16, l.to!, 0, 1, "in");
-  return <div style={{position: "absolute", left: l.left ?? 0, right: l.right ?? 0, top: l.y, transform: `scale(${val(l.scale, t, 1)})`, transformOrigin: l.origin ?? "50% 50%", mixBlendMode: l.onSurface ? "multiply" : undefined}}><div style={{opacity: 1 - out}}><div style={{...style(font(l, "big")), textAlign: l.align ?? "center", fontSize: size, lineHeight: 0.8, whiteSpace: "nowrap", color: col(l.color, "text"), textShadow: l.shadow ? "0 2px 14px rgba(0,0,0,.7)" : undefined, ...st}}>{l.text}</div></div></div>;
+  return <div style={{position: "absolute", left: l.left ?? 0, right: l.right ?? 0, top: l.y, transform: `scale(${val(l.scale, t, 1)})`, transformOrigin: l.origin ?? "50% 50%", mixBlendMode: l.onSurface ? "multiply" : undefined}}><div style={{opacity: 1 - out}}><div style={{...style(font(l, "big")), textAlign: l.align ?? "center", fontSize: size, lineHeight: 0.8, whiteSpace: "nowrap", color: col(l.color, "text"), textShadow: l.shadow ? "0 2px 14px rgba(0,0,0,.7)" : undefined, ...st}}><span style={{position: "relative", display: "inline-block"}}>{l.text}{l.strike !== undefined && t >= l.strike ? <span style={{position: "absolute", left: "-3%", top: "44%", height: size * 0.11, width: `${tw(t, l.strike, l.strike + 0.2, 0, 106)}%`, background: col(l.strikeColor, "accent"), transform: "rotate(-3deg)", borderRadius: size * 0.05}} /> : null}</span></div></div></div>;
 };
 /** letters cut from different papers and stuck down one by one */
 WORK.letters = ({l, f, k}) => {
@@ -95,8 +95,8 @@ const Stack: React.FC<{layers: L[]; from: number; to: number; t: number; f: numb
   return <div key={i} style={{position: "absolute", inset: 0, zIndex: 0, isolation: l.onSurface ? undefined : "isolate"} as any}><W l={l} t={t} f={f} k={f - fr(l.from)} /></div>; })}</>;
 const Captions: React.FC<{f: number}> = ({f}) => {
   const c = D.captions?.find((x) => f >= fr(x.from) && f < fr(x.to)); if (!c) return null; const y = D.captionY ?? 1478, said = (i: number) => f >= fr(c.words[i]?.[1] ?? 999) - 1;
-  if (PAPER) return <Strip l={{type: "strip", y: y - 12, rot: -1.2, seed: "cap" + c.from, size: 56}} f={f} k={c.from <= 0 ? 99 : f - fr(c.from)}>{c.words.map(([w], i) => <span key={i} style={{marginRight: i < c.words.length - 1 ? 14 : 0, color: said(i) ? (said(i + 1) ? INK : col("accent", "#D23A2C")) : "#8a765f"}}>{w}</span>)}</Strip>;
-  return <div style={{position: "absolute", left: 90, right: 90, top: y, textAlign: "center", ...style(FONTS.body), fontSize: 58, lineHeight: 1.15, textShadow: "0 2px 4px rgba(0,0,0,.6), 0 4px 26px rgba(0,0,0,.6)"}}>{c.words.map(([w], i) => <span key={i} style={{color: said(i) ? "#fff" : "rgba(255,255,255,.66)", marginRight: 15}}>{w}</span>)}</div>;
+  if (PAPER) return <Strip l={{type: "strip", y: y - 12, rot: -1.2, seed: "cap" + c.from, size: (D.captionSize ?? 62) - 6}} f={f} k={c.from <= 0 ? 99 : f - fr(c.from)}>{c.words.map(([w], i) => <span key={i} style={{marginRight: i < c.words.length - 1 ? 14 : 0, color: said(i) ? (said(i + 1) ? INK : col("accent", "#D23A2C")) : "#8a765f"}}>{w}</span>)}</Strip>;
+  return <div style={{position: "absolute", left: 90, right: 90, top: y, textAlign: "center", ...style(FONTS.body), fontSize: D.captionSize ?? 62, lineHeight: 1.15, textShadow: "0 2px 4px rgba(0,0,0,.6), 0 4px 26px rgba(0,0,0,.6)"}}>{c.words.map(([w], i) => <span key={i} style={{color: said(i) ? "#fff" : "rgba(255,255,255,.78)", marginRight: 15}}>{w}</span>)}</div>;
 };
 export const Scenes: React.FC = () => {
   const f = useCurrentFrame(), t = f / D.fps; if (!useFonts()) return null;

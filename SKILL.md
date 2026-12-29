@@ -7,7 +7,7 @@ description: End-to-end workflow for turning raw footage into a finished vertica
 
 Raw footage in, approved reel out. The user approves each stage before the next one starts:
 
-**Intake → Cut → Direction → Storyboard → Colour, text and captions → Sound → Draft → Review page → Final export**
+**Intake → Research → Cut → Direction → Storyboard → Colour, text and captions → Sound → Draft → Review page → Final export**
 
 Cuts first, then the creative direction, then the storyboard, then everything else. A later stage is expensive to redo when an earlier one changes, because captions, graphics and sounds all hang off the cut.
 
@@ -37,7 +37,7 @@ Both pages are made by `scripts/storyboard.py` from the template in `assets/stor
 
 - You write `storyboard.json`; the script writes the HTML. Never write, retype, shorten or restyle that HTML.
 - If the script stops, do what its message says and run it again. If you can't get it to run, tell the user what is missing and wait.
-- If there is no cut yet, or no footage or ffmpeg here, use `--plan` (section 4). It is the same page.
+- If there is no cut yet, or no footage or ffmpeg here, use `--plan` (section 5). It is the same page.
 - If this skill's `scripts/` or `assets/storyboard/` folder is missing, the skill was only partly installed. Say so and ask for the full `.skill` file.
 - To change the design itself, because the user asked, edit the files in `assets/storyboard/`, so every later reel gets it.
 
@@ -90,9 +90,21 @@ Zips: unpack into the working folder, then check file count and sizes against th
 
 **If the user shares someone else's edit of the same footage**, treat it as the best lesson available. Break it down before defending your own: every line, every shot matched to its clip, every graphic and what it tells the viewer. Say plainly what it does better. Then take its lessons, not its design.
 
-## 2. Cut
+## 2. Research
 
-- Look up a few current reels of the same kind for structure. Note what to take in `references.md`.
+Find out what already works for this audience, and what every video like it looks like. Read `references/research.md`: where to look, how to study a video in the browser without downloading it, and how to judge it. Start while intake is still processing.
+
+- Study 6 to 10 videos: direct competitors, the most watched, and a few from other trades. Ask the user for any reels they love, and for the client's own page.
+- `scripts/study_video.js` for a video open in the browser, `scripts/study_file.py` for a file.
+- Write `research.md` and show only the decisions: everyone says, everyone looks like, nobody does, missing from our script.
+
+**Ask about missing facts now,** such as price, minimum order, area or booking time. They're cheap to add before the cut and expensive after it.
+
+If the user is in a hurry, study three and say so. Skip it only if they ask.
+
+## 3. Cut
+
+- Take the structure, length and pace from `research.md`, not from habit.
 - Order: hook in the first 3 seconds (best shot or strongest line), problem, brand, how it works, proof, offer, one call to action. Adapt to the footage rather than forcing it.
 - Aim for 25 to 40 seconds unless the material earns more.
 - Choose the best take of each line by delivery, framing and clean sound. Never cut inside a word: start from the times in `words.json`, check both edges of every line against the sound (`silencedetect`, or the level every 30 ms) because about 1 word in 25 is timed wrong, and leave a little air.
@@ -108,11 +120,11 @@ Zips: unpack into the working folder, then check file count and sizes against th
 
 **Stop for approval.** Then read the timeline back from Edits, because the user may have edited it by hand, and lock those times.
 
-## 3. Direction
+## 4. Direction
 
 Correct isn't the same as good. This stage decides the one idea the reel is built on, so it doesn't come out as plain text over footage. Read `references/direction.md` in full, then:
 
-1. Write down what only this footage offers, and the most predictable version of the reel.
+1. Write down what only this footage offers, and the most predictable version of the reel: that is "everyone looks like" in `research.md`.
 2. Write three concepts that differ in idea, not in decoration. Show them in a few lines each.
 3. Build **two short openings** (8 to 13 s, with sound) with the scene engine: people and objects cut out, words that live inside the picture, cuts on the beat. Effects and when to avoid each: `references/effects.md`.
 4. `check_render.py` must pass on both. Then a critic who doesn't know who made what compares them: `references/critic.md`.
@@ -122,7 +134,7 @@ Correct isn't the same as good. This stage decides the one idea the reel is buil
 
 Skip the openings only if the user asks for something plain or quick. Still write the three concepts and say which you're using.
 
-## 4. Storyboard
+## 5. Storyboard
 
 The cut is locked by now, so the storyboard **plays it**: click a scene to watch it, play the whole reel, or drag along the timeline. The planned text and captions show over the picture.
 
@@ -149,7 +161,7 @@ Keep this layout: scene list, player, fields, timeline. It was settled through s
 
 **Stop for approval.** Apply every note, update the page, and say what changed.
 
-## 5. Colour, text and captions
+## 6. Colour, text and captions
 
 Details, settings and known traps: `references/edits.md`. Look and taste: `references/style.md`. Read both before this stage.
 
@@ -160,14 +172,14 @@ Details, settings and known traps: `references/edits.md`. Look and taste: `refer
 - Check every on-screen name and number against the footage and have the user confirm it.
 - Look at a frame of every graphic over its shot: nothing over faces, food or captions.
 
-## 6. Sound
+## 7. Sound
 
 - Even out the voice first, so every line sits at a similar level.
 - **Effects:** write `sfx.json` and run `scripts/sfx.py <sfx.json> ~/Movies/reel-<name>/sfx_track.wav`. Every sound marks something visible. Offer different kinds of sound to suit the reel rather than the same few each time.
 - **Music:** upbeat and clearly audible, dipping under the voice. For a business, use royalty-free tracks and confirm the licence with the user.
 - **Ending:** hold the last shot and fade the music for about 2.4 seconds. Reels that stop dead feel broken.
 
-## 7. Draft and check
+## 8. Draft and check
 
 Export the draft from Edits, then:
 ```bash
@@ -181,7 +193,7 @@ python3 scripts/check_render.py draft_vN.mp4 --sound sound.json --lang <language
 
 Then look at frames across the finished file, including each cut and the last second. You can't hear the mix, so say so, and ask the user to listen for voice against music. Run the critic and the fresh viewer from `references/critic.md`, and fix the real faults before the user sees the draft.
 
-## 8. Review page, then final export
+## 9. Review page, then final export
 
 No reel is final until the user has been through the review page. It is the storyboard page again, playing the **edited draft**, with every motion graphic, caption and sound listed under the scene where it starts.
 
@@ -220,6 +232,7 @@ Save lasting corrections in `references/style.md` with the date, so the next ree
 | Stop | They get | You need |
 |---|---|---|
 | Intake | What arrived, what's missing, questions | Answers, or "go ahead" |
+| Research | What everyone says and shows, what nobody does, facts missing from the script, with links | Answers about the missing facts |
 | Cut | Rough cut, plus what was skipped and why | "Cut approved" |
 | Direction | Three concepts, two short openings with sound | Which one, and why |
 | Storyboard | Private page link | "Storyboard approved" or notes |

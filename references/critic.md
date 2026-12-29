@@ -39,7 +39,7 @@ Use it on the full draft, before the review page. Different agent. Give it the v
 > 5. What felt like every other reel?
 > Short answers.
 
-Compare its first answer with `brief.md`. If it misread the offer or missed the call to action, that comes before any polish. If the moment it remembers isn't the one you planned, ask why.
+Compare its first answer with `brief.md`, and what it says is missing with `research.md`. If it misread the offer or missed the call to action, that comes before any polish. If the moment it remembers isn't the one you planned, ask why.
 
 ## Before both
 

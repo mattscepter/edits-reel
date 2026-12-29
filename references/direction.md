@@ -13,6 +13,8 @@ Look at frames of every shot in the cut and write in `direction.md`:
 - **The one moment to remember.** If you can't name it, the reel doesn't have one yet.
 - **What the viewer should feel** at the start, middle and end.
 
+Read the decisions in `research.md`. If there is no research yet, do it first (`references/research.md`).
+
 Then read the taste file, `~/.config/edits-reel/taste.md`, if there is one. Entries for this kind of reel come first. Taste is a starting point, not a cage: don't hand back last time's look just because it was approved.
 
 ## 2. Write three concepts

@@ -1,6 +1,6 @@
 # House style
 
-Starting points that worked on approved reels. Adapt them to the brand and the footage. When the user corrects something, add it under "This user's corrections" with a date, and let it override what is above.
+Starting points that worked on approved reels. Adapt them to the brand and the footage. When the user corrects something, add it under "This user's corrections" with a date, and let it override what is above. If the skill was installed with npx or from a file, add it to `~/.config/edits-reel/local.md` instead, because an update replaces this file.
 
 ## Pages for review
 - Intuitive, with little text. Scenes play from the real cut.

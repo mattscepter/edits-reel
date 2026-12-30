@@ -2,7 +2,8 @@
 """Build the storyboard: one self-contained page that plays the locked cut scene by scene.
 Usage: storyboard.py <work_dir> <cut.json> <storyboard.json> <out.html>
 Review of the edited draft, same page, before the final export:
-       storyboard.py ... <out.html> --review <draft.mp4> --version "Draft 1" [--graphics graphics.json] [--sfx sfx.json] [--captions captions.json]
+       storyboard.py ... <out.html> --review <draft.mp4> --version "Draft 1" [--graphics graphics.json] [--sfx sfx.json] [--captions captions.json] [--scenes scenes.json] [--title "Name: final review"]
+  --scenes takes captions and on-screen words from the scene engine. Use it instead of --graphics and --captions when the reel was made without Edits.
   It plays the draft and lists every motion graphic, caption and sound in the scene where it starts.
 No cut yet, or no footage or ffmpeg here: same page, played on a clock with a picture or placeholder per scene:
        storyboard.py --plan <storyboard.json> <out.html>
@@ -25,8 +26,11 @@ import argparse, base64, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 P = argparse.ArgumentParser(); path = lambda a: os.path.abspath(os.path.expanduser(a))
 P.add_argument("files", nargs="+", type=path); P.add_argument("--plan", action="store_true")
-for a in ("--review", "--graphics", "--sfx", "--captions"): P.add_argument(a, type=path)
+for a in ("--review", "--graphics", "--sfx", "--captions", "--scenes"): P.add_argument(a, type=path)
+P.add_argument("--title")
 P.add_argument("--version", default="Draft"); A = P.parse_args()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from speech import tempo
 num = lambda b: float(b.decode().strip().split(",")[0])      # some ffprobe versions end the line with a comma
 def stop(m): sys.exit(m + "\nFix this and run it again. Do not write a storyboard page by hand: this script is the only way to make one.")
 def load(f, why):
@@ -100,6 +104,17 @@ if A.review:
             add(c["start"], dict(id=c["id"], type="graphic", name=txt.split("\n")[0], text=txt, card=not title, motion=p.get("motion", "rise"), place="top" if y < .35 else "middle" if y < .62 else "bottom", size="same"))
     if A.captions:
         for n, c in enumerate(json.load(open(A.captions)), 1): add(c["s"], dict(id=f"c{n}", type="caption", name=c["text"], text=c["text"]))
+    if A.scenes:
+        E = json.load(open(A.scenes)); n = 0
+        for c in E.get("captions", []): n += 1; txt = " ".join(w for w, _ in c["words"]); add(c["from"], dict(id=f"c{n}", type="caption", name=txt, text=txt))
+        def words_of(ls, name, a):
+            for q, l in enumerate(ls, 1):
+                b = l.get("from", a); txt = l.get("text") or "\n".join(x["text"] for x in l.get("lines", []))
+                if l["type"] in ("word", "count", "strip", "stamp", "letters", "bunting", "note", "print") and txt:
+                    if l["type"] == "count": txt = txt.replace("#", str(l.get("b", "")))
+                    y = l.get("y", 900); y = y[0][1] if isinstance(y, list) else y; add(b, dict(id=f"{name}.{q}", type="graphic", name=txt.split("\n")[0], text=txt, card=False, motion=l.get("enter", "rise"), place="top" if y < 670 else "middle" if y < 1190 else "bottom", size="same"))
+                if l.get("layers"): words_of(l["layers"], f"{name}.{q}", b)
+        for q, x in enumerate(E["scenes"], 1): words_of(x["layers"], f"scene{q}", x["from"])
     if A.sfx:
         F = json.load(open(A.sfx)); KNOWN = dict(pop="text", hit="arrival", swish="movement", whoosh="movement", tick="tick", riser="build-up")
         for n, c in enumerate(F["cues"], 1): add(c["at"], dict(id=f"s{n}", type="sound", name=c["why"], sound=KNOWN.get(c["sound"], "other:" + F["sounds"][c["sound"]]["make"])))
@@ -123,10 +138,10 @@ else:
           c = C[s["clip"]]; d = s["f"] / FPS; k = s.get("speed", 1); hold = s.get("hold", 0); inp += ["-ss", f"{s['in']:.3f}", "-t", f"{(d - hold) * k + (0 if hold else .2):.3f}", "-i", c["proxy"]]
           lut = "lut3d=file='%s'," % os.path.expanduser(s["lut"]) if s.get("lut") else ""
           f.append(f"[{q}:v]{lut}scale=540:960:force_original_aspect_ratio=increase,crop=540:960,setsar=1,setpts=(PTS-STARTPTS)/{k},fps={FPS},tpad=stop_mode=clone:stop_duration={hold + 1},trim=end_frame={s['f']},setpts=PTS-STARTPTS[v{q}]")
-          f.append((f"[{q}:a]aresample=48000,aformat=channel_layouts=mono,atempo={k},volume={s.get('own', 0) if layered else 1},apad," if c.get("audioTracks", 1) else "anullsrc=r=48000:cl=mono,") + f"atrim=end={d:.5f},asetpts=PTS-STARTPTS[a{q}]")
+          f.append((f"[{q}:a]aresample=48000,aformat=channel_layouts=mono,{tempo(k)},volume={s.get('own', 0) if layered else 1},apad," if c.get("audioTracks", 1) else "anullsrc=r=48000:cl=mono,") + f"atrim=end={d:.5f},asetpts=PTS-STARTPTS[a{q}]")
       f.append("".join(f"[v{q}][a{q}]" for q in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=1[v][m0]")
       for q, v in enumerate(voice):      # the voice layer, over whatever is on screen
-        inp += ["-ss", f"{v['in']:.3f}", "-t", f"{v['out'] - v['in']:.3f}", "-i", f"{work}/audio/{v['clip']}.wav"]; f.append(f"[{len(shots) + q}:a]aresample=48000,aformat=channel_layouts=mono,volume=-6dB,atempo={v.get('speed', 1)},adelay={round(v['at'] * 1000)}:all=1[v_{q}]")
+        inp += ["-ss", f"{v['in']:.3f}", "-t", f"{v['out'] - v['in']:.3f}", "-i", f"{work}/audio/{v['clip']}.wav"]; f.append(f"[{len(shots) + q}:a]aresample=48000,aformat=channel_layouts=mono,volume=-6dB,{tempo(v.get('speed', 1))},adelay={round(v['at'] * 1000)}:all=1[v_{q}]")
       for q, v in enumerate(natural, len(voice)):
         inp += ["-ss", f"{v['in']:.3f}", "-t", f"{v['out'] - v['in']:.3f}", "-i", C[v["clip"]].get("proxy") or C[v["clip"]]["file"]]; f.append(f"[{len(shots) + q}:a]aresample=48000,aformat=channel_layouts=mono,volume={v.get('level', 1)},adelay={round(v['at'] * 1000)}:all=1[v_{q}]")
       loud = max([C[s["clip"]].get("peakDb") or -60 for s in shots + natural if s.get("own") or "at" in s] or [-60]); lift = 3 if voice else 9 if not layered else round(max(0, min(24, -4 - loud)), 1)      # only natural sound: lift it all by the same amount
@@ -145,6 +160,8 @@ else:
       with ThreadPoolExecutor(6) as ex: list(ex.map(still, beats))
       clip = base64.b64encode(open(mp4, "rb").read()).decode()
 if A.review: D["id"] += "-review-" + re.sub(r"\W+", "-", A.version.lower())
+if A.title: D["title"] = A.title
+elif A.review: D["title"] = re.sub(r"[\s:,-]*storyboard\s*$", "", D["title"], flags=re.I) + ": " + A.version
 data = "window.STORYBOARD = " + json.dumps(dict(id=D["id"], title=D["title"], mode="review" if A.review else "plan", version=A.version, duration=round(total, 3), beats=beats, video=clip), ensure_ascii=False).replace("<", "\\u003c") + ";"
 tpl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets/storyboard"); read = lambda n: open(f"{tpl}/{n}").read()
 esc = D["title"].replace("&", "&amp;").replace("<", "&lt;"); h = read("index.html")

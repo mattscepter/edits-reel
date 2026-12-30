@@ -17,6 +17,8 @@ Go through `shotlog.md` and the sheets, all the footage and not a selection, and
 
 Read the decisions in `research.md`. If there is no research yet, do it first (`references/research.md`).
 
+**A client who has been here before:** see what was made for them in the projects folder, `taste.md` and `python3 scripts/look.py check`. Those ideas are used up, and so is any example in these pages that came from their reel. The examples here explain a principle; they aren't a menu.
+
 Then read the taste file, `~/.config/edits-reel/taste.md`, if there is one. Entries for this kind of reel come first. Taste is a starting point, not a cage: don't hand back last time's look just because it was approved.
 
 ## 2. Write three concepts
@@ -49,8 +51,8 @@ Build the first 8 to 13 seconds of the two concepts that differ most, with sound
 
    **Layers,** for styled scenes. Write `clips.json` with only the seconds you need (a few seconds of clips take about a minute or two) and run `cutouts.py`. Look at `cutouts.jpg`: hair, hands, held objects, stray bits. Remove strays with `erase`. Moments it marks as broken can't be used.
 3. **Scenes.** Write one JSON per concept. Layers and when to use them: `effects.md`. **Word times:** transcript times can be 0.3 s out. For every word that a graphic lands on, check the sound level every 30 ms around it. Start from `assets/scenes.room.example.json` or `scenes.paper.example.json` for the format, **not for the look**: the engine has no colours or fonts of its own and won't run until you choose them, in the client's brand file (`"brand": "..."`) or in the scenes file. Draw them from the footage and the client, not from the last reel.
-4. **Stills first.** `node scenes.mjs a.json still 0.1 1.5 ...`: at least frame 0, the middle of every scene, and each big word once it has landed. Look for text running off the frame or under Instagram's buttons: nothing warns you. Fix before rendering video; stills take seconds, video takes minutes.
-5. **Video**, in the background: `node scenes.mjs a.json video a_pic.mp4`.
+4. **Stills first.** `node scenes.mjs a.json check` first. It finds text that runs off the frame, sits on the caption or under Instagram's buttons, a font that isn't installed, and words gone too soon to read. It can't see faces: open the sheet it makes and look for text over a face or hair, and arrows pointing at the wrong thing. Text that is meant to run off the edge gets `"bleed": true`. Then `still 0.1 1.5 ...` for a closer look at frame 0 and each big moment.
+5. **Video**, in the background: `node scenes.mjs a.json video a_pic.mp4`. About as long as the reel itself on a free Mac with Apple silicon. After a fix, only the scenes that changed are drawn again.
 6. **Sound.** A different set of effects for each concept, made with `sfx.py`. Then `assemble.py a_pic.mp4 a_sound.json a.mp4`.
 7. **Check.** `check_render.py a.mp4 --scenes a.json --sound a_sound.json --lang <language>`. It must pass. Look at the two sheets it makes, the whole thing and every cut.
 8. **Critic.** Follow `critic.md`, fix what it finds, once or twice.

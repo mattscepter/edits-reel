@@ -32,7 +32,9 @@ Tried in Claude's browser on 30 December 2026. Sites change: if one refuses, mov
    - what the graphics tell you that the voice doesn't
    - how it ends and what it asks for
    - one thing worth learning, one thing to avoid
-5. **Finish with a page of decisions:**
+   On a page with many videos, such as the Ad Library, put the advertiser's name in `FIND` at the top of the script.
+5. **If the client's own ads turn up,** use them for facts: what they claim, their prices, how they write their name. Tell the user which ones you saw. Don't take the idea or the look from them, and if a claim there differs from the brief, ask which is right.
+6. **Finish with a page of decisions:**
    - **Everyone says:** the claims we need too, or need to beat
    - **Everyone looks like:** this is the "most predictable version" in `direction.md`, so none of our concepts may be it
    - **Nobody does:** gaps in what is said or shown

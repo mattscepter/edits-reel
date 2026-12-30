@@ -28,7 +28,9 @@ add(R, "Edits automation is on", run, "listening" if run else "open Edits, then 
 add(R, "Graphics engine", os.path.exists(G + "/render.mjs"), G.replace(H("~"), "~"))
 nm = G + "/node_modules"; ok = all(os.path.exists(f"{nm}/{m}") for m in ("remotion", "@remotion/renderer", "@remotion/bundler", "@remotion/google-fonts", "react"))
 real = os.path.realpath(nm); add(R, "Graphics engine packages", ok, "" if real.startswith(os.path.realpath(G)) else "BORROWED from " + real.replace(H("~"), "~") + "; breaks if that project is deleted")
-add(R, "Scene engine (styled scenes)", os.path.exists(G + "/scenes.mjs") and os.path.exists(G + "/src/scenes/Scenes.tsx"), "copy scenes.mjs and src/scenes from this skill's assets/graphics-engine"  if not os.path.exists(G + "/scenes.mjs") else "")
+mine = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets/graphics-engine/"); read = lambda p: open(p).read() if os.path.exists(p) else ""
+eng = ["scenes.mjs"] + ["src/scenes/" + n for n in ("Scenes.tsx", "kit.tsx", "index.tsx")]; same = all(read(mine + n) == read(f"{G}/{n}") for n in eng)
+add(R, "Scene engine, same version as this skill", same, "" if same else "copy scenes.mjs and src/scenes from this skill's assets/graphics-engine, unless you changed them on purpose")
 add(R, "Cut-outs (swiftc, macOS 14 or later)", shutil.which("swiftc") and int((platform.mac_ver()[0] or "0").split(".")[0]) >= 14, "xcode-select --install" if not shutil.which("swiftc") else "")
 add(R, "uv", shutil.which("uv"), ver("uv", "--version")); add(R, "earshot (sound effects)", shutil.which("earshot") or os.path.exists(H("~/.local/bin/earshot")), "")
 free = shutil.disk_usage(H("~")).free / 1e9; add(R, "Disk space (40 GB free)", free > 40, f"{free:.0f} GB free")

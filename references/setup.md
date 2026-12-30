@@ -104,7 +104,7 @@ mkdir -p ~/Reels && cp -R <this skill's folder>/assets/graphics-engine ~/Reels/
 cd ~/Reels/graphics-engine && npm install
 ```
 
-The same folder holds the **scene engine** (`scenes.mjs`), which makes whole styled scenes with people cut out. An engine copied before 30 December 2026 lacks it: copy `scenes.mjs` and `src/scenes/` across. The cut-outs use the Mac's own Vision framework through `swiftc`, which comes with `xcode-select --install`, and need macOS 14 or later. Nothing else to install.
+The same folder holds the **scene engine** (`scenes.mjs`), which makes whole styled scenes with people cut out. **After every update of this skill,** copy `scenes.mjs` and `src/scenes/` across again; `check_setup.py` says when that is needed. The cut-outs use the Mac's own Vision framework through `swiftc`, which comes with `xcode-select --install`, and need macOS 14 or later. Nothing else to install.
 
 It uses the installed Google Chrome and needs internet the first time for its fonts. Another Chrome: set `CHROME=<path>`.
 

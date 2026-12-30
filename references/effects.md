@@ -51,7 +51,11 @@ The `full` and `cut` layers of one shot need the same `src`, or the person doubl
 | `letters` | `text x y w h gap papers placed every` | Playful, handmade, festive | Serious or premium brands; more than about 8 letters a line |
 | `strip` | `text y size rot color ink` | A second, quieter line | More than two on screen |
 | `stamp` | `text y rot ink` | A verdict: PERFECT, SOLD OUT | More than once in a reel |
+| `note` | `text x y size size2 rot arrow head rate` (font `hand`). `arrow` is an SVG path on the full picture, `head` its tip: `[x, y, angle]` | A dry remark about someone or something in the picture, like a friend writing on a photo | It says what the voice says, or it covers a face or hair |
+| `print` | `clip src quads w h lines` (each line `text size`), `solid` for paint that hides what's under it | Words that belong on a real box, plate or wall in a moving shot | The surface bends, is mostly hidden, or is in view under a second |
 | `bunting` | `text y papers` | Celebration, a word of 4 to 8 letters | Anything not festive |
+
+**Printing on a surface.** `python3 scripts/track.py <layers> <clip> <second> "x,y x,y x,y x,y" quads.json` follows the surface from its four corners. Look at the sheet it makes. If a hand crosses it and the outline slips, give the right corners at a later moment with `--fix`. Then `"quads": "quads.json"`, with the same `clip` and `src` as the picture under it. `w` and `h` set the shape of the sheet the words are laid out on.
 
 **Read every big word with the sound off.** Someone who says "no tension" next to a giant TENSION is advertising tension. Strike it out, or show the opposite. Same for a word whose picture shows something else.
 
@@ -81,6 +85,8 @@ Spelling, prices and numbers come from the footage or the user, never from you.
 
 ## Combinations that worked
 
+From past reels, to show how things can work together. Not for the same client again.
+
 - Title in the hook, then the same words behind the speaker as she says them.
 - Brand word rises behind someone walking in, they cover it, and the box in their hands shows the name.
 - Object lands, the picture jolts a few pixels, two words are printed on the surface it landed on.
@@ -109,7 +115,7 @@ Spelling, prices and numbers come from the footage or the user, never from you.
 - Times are seconds in the reel. Positions are pixels in 1080x1920.
 - Any position, scale, turn, blur or dim can be a number or keyframes: `[[time, value], [time, value, "in"]]`. Eases: `out` (default), `in`, `both`, `line`, `hold`.
 - `brand` points to a brand file for colours, fonts and caption look; anything set in the scenes file wins. Names every look needs: colours `text accent ink` (and `paper bg dark` for paper layers), fonts `big body` (and `cut tag brand` where used).
-- `captionLook`: `{"look":"plain|strip|box","font":"body","size":62,"y":1430,"color":"text"}`. Two lines at 62 end just above Instagram's buttons.
+- `captionLook`: `{"look":"plain|strip|box","font":"body","size":62,"y":1430,"color":"text","highlight":"accent"}`. `highlight` puts a coloured block behind the word being said (plain look). Good for ads and talking; it shows every wrong word time, so run `check_captions.py`. Leave it out for quieter looks. Two lines at 62 end just above Instagram's buttons.
 - `holds`: `[[62, 65]]`, planned still moments, so the check doesn't call them freezes.
 - `style` is `room` or `paper`: whether cut-outs wobble like paper. Everything else can be mixed freely.
 - `from` and `to` on a layer are optional. `papers` is needed for `letters` and `bunting`.

@@ -31,7 +31,7 @@ Then:
 
 ## Fresh viewer: watches
 
-Use it on the full draft, before the review page. Different agent. Give it the video and the transcript of what is said, nothing about the brief.
+Use it on both openings before the user picks, and on the full draft before the review page. Different agent. Give it the video and the transcript of what is said, nothing about the brief.
 
 > You are scrolling Instagram and this comes up: <path>. This is what is said, with times: <transcript>. Look at about 3 frames a second. Then tell me:
 > 1. <ad: What is this for, who is it for, and what should I do next? / talking: What would you tell a friend it said? / story: What did you feel, and when? Do you want to know what happens next?>
@@ -42,6 +42,10 @@ Use it on the full draft, before the review page. Different agent. Give it the v
 > Short answers.
 
 Compare its first answer with `brief.md`, and what it says is missing with `research.md`. If it misread the offer or missed the call to action, that comes before any polish. If the moment it remembers isn't the one you planned, ask why.
+
+## If they disagree with the user
+
+The user's pick wins. Fix faults, but don't undo a choice they made because a reviewer didn't like it. Put it to them as one question, with what the reviewer said and what the change would cost.
 
 ## Before both
 

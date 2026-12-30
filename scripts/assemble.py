@@ -10,6 +10,8 @@ Voice and natural are written for you by coverage.py --sound.
 Voice comes from the camera files, every line is brought to the same level, and sits in the middle of both channels. Music dips just before each line, not after, or the first word is lost. Effects dip too.
 Prints how far the voice stands above everything else; aim for 6 dB or more on most half-seconds. Then run check_render.py."""
 import array, json, math, os, re, subprocess, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from speech import tempo
 if len(sys.argv) != 4: sys.exit(__doc__)
 full = lambda p: os.path.abspath(os.path.expanduser(p)); pic, sj, out = map(full, sys.argv[1:]); S = json.load(open(sj)); here = lambda p: full(p if p[0] in "~/" else os.path.join(os.path.dirname(sj), p))
 def ff(*a): r = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-y", *a], capture_output=True, text=True); return r.stderr if r.returncode == 0 else sys.exit(r.stderr[-900:])
@@ -24,12 +26,12 @@ def rms(f, h=8000):
 with tempfile.TemporaryDirectory() as t:
     a = ["-f", "lavfi", "-t", f"{T}", "-i", "anullsrc=r=48000:cl=mono"]; f = []; V = S.get("voice", [])
     for n, v in enumerate(V):      # each line to plain mono first: some cameras leave the channel layout unnamed, and a delay then moves only one side
-        ff("-ss", str(v["in"]), "-t", str(v["out"] - v["in"]), "-i", here(v["file"]), "-vn", "-ac", "1", "-ar", "48000", "-af", f"highpass=f=90,dynaudnorm=f=200:g=9:m=8:p=0.8,atempo={v.get('speed', 1)}", f"{t}/v{n}.wav"); loud = sorted(rms(f"{t}/v{n}.wav", 1600))[-max(1, int((v["out"] - v["in"]) * 10 * .6)):]; gain = max(-8, min(14, -15 - sum(loud) / len(loud))); print(f"line {n + 1} at {v['at']} s: {gain:+.1f} dB"); d = (v["out"] - v["in"]) / v.get("speed", 1); a += ["-i", f"{t}/v{n}.wav"]
+        ff("-ss", str(v["in"]), "-t", str(v["out"] - v["in"]), "-i", here(v["file"]), "-vn", "-ac", "1", "-ar", "48000", "-af", f"highpass=f=90,dynaudnorm=f=200:g=9:m=8:p=0.8,{tempo(v.get('speed', 1))}", f"{t}/v{n}.wav"); loud = sorted(rms(f"{t}/v{n}.wav", 1600))[-max(1, int((v["out"] - v["in"]) * 10 * .6)):]; gain = max(-8, min(14, -15 - sum(loud) / len(loud))); print(f"line {n + 1} at {v['at']} s: {gain:+.1f} dB"); d = (v["out"] - v["in"]) / v.get("speed", 1); a += ["-i", f"{t}/v{n}.wav"]
         f.append(f"[{n + 1}]volume={gain:.1f}dB,alimiter=limit=0.85:level=disabled,afade=t=in:d=0.03,afade=t=out:st={d - .08:.3f}:d=0.08,adelay={round(v['at'] * 1000)}:all=1[v{n}]")
     ff(*a, "-filter_complex", ";".join(f + ["[0]" + "".join(f"[v{n}]" for n in range(len(V))) + f"amix={len(V) + 1}:normalize=0:duration=first,pan=stereo|c0=c0|c1=c0[o]"]), "-map", "[o]", t + "/voice.wav")
     N = S.get("natural", []); na = ["-f", "lavfi", "-t", f"{T}", "-i", "anullsrc=r=48000:cl=stereo"]; nf = []
     for n, v in enumerate(N):
-        ff("-ss", str(v["in"]), "-t", str(v["out"] - v["in"]), "-i", here(v["file"]), "-vn", "-ac", "2", "-ar", "48000", "-af", f"highpass=f=70,atempo={v.get('speed', 1)}", f"{t}/n{n}.wav"); d = (v["out"] - v["in"]) / v.get("speed", 1); na += ["-i", f"{t}/n{n}.wav"]; v["peak"] = max(rms(f"{t}/n{n}.wav", 1600) or [-60])
+        ff("-ss", str(v["in"]), "-t", str(v["out"] - v["in"]), "-i", here(v["file"]), "-vn", "-ac", "2", "-ar", "48000", "-af", f"highpass=f=70,{tempo(v.get('speed', 1))}", f"{t}/n{n}.wav"); d = (v["out"] - v["in"]) / v.get("speed", 1); na += ["-i", f"{t}/n{n}.wav"]; v["peak"] = max(rms(f"{t}/n{n}.wav", 1600) or [-60])
     for n, v in enumerate(N):
         peak = v["peak"] if S.get("evenNatural") else max(q["peak"] for q in N); d = (v["out"] - v["in"]) / v.get("speed", 1)
         if v["peak"] < -50: print(f"natural sound {n + 1} at {v['at']:.1f} s is nearly silent: boosting it brings up hiss")

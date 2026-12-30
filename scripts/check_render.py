@@ -10,10 +10,8 @@ Usage: check_render.py <video.mp4> --sound sound.json | --no-voice  [--lang hi] 
 Exit code 1 if something is broken. Passing means "not broken", never "good": taste is for the critic and the user."""
 import argparse, array, difflib, hashlib, json, math, os, re, subprocess, sys, tempfile
 P = argparse.ArgumentParser(); full = lambda p: os.path.abspath(os.path.expanduser(p)); P.add_argument("video", type=full); P.add_argument("--scenes", type=full); P.add_argument("--sound", type=full); P.add_argument("--lang", default="auto"); P.add_argument("--no-voice", action="store_true"); P.add_argument("--edits", action="store_true"); P.add_argument("--cut", type=full); P.add_argument("--like", type=full, nargs="*", default=[]); A = P.parse_args(); bad = []
-# Whisper may write one word as "guest" or "\u0917\u0947\u0938\u094d\u091f", so compare how words sound: consonants only, similar ones merged.
-HI = dict(zip("\u0915\u0916\u0917\u0918\u0919\u091a\u091b\u091c\u091d\u091e\u091f\u0920\u0921\u0922\u0923\u0924\u0925\u0926\u0927\u0928\u092a\u092b\u092c\u092d\u092e\u092f\u0930\u0932\u0935\u0936\u0937\u0938\u0939\u0902\u0901", "KKKKNKKKKNTTTTNTTTTNPPPPMYRLVSSSHNN")); LA = dict(zip("ckgqjxtdpbfmnrlvwszy", "KKKKKSTTPPPMNRLVVSSY"))
-def sounds(words):
-    s = "".join((HI if any("\u0900" <= c <= "\u097f" for c in w) else LA).get(c, "") for w in words for c in w); s = re.sub("[YH]", "", s); return re.sub(r"(.)\1+", r"\1", s)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from speech import sounds, tempo
 def ff(*a): r = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-y", *a], capture_output=True, text=True); return r.stderr if r.returncode == 0 else sys.exit(r.stderr[-700:])
 probe = lambda f, s, e: subprocess.run(["ffprobe", "-v", "error", "-select_streams", s, "-show_entries", e, "-of", "csv=p=0", f], capture_output=True, text=True).stdout.strip().strip(",")
 T = float(probe(A.video, "v", "stream=duration")); num, den = probe(A.video, "v", "stream=avg_frame_rate").split("/"); fps = int(num) / int(den)
@@ -31,6 +29,28 @@ for k, name in (("black_start", "black frame"), ("freeze_start", "picture freeze
 n = 54 * 96; raw = subprocess.run(["ffmpeg", "-v", "error", "-i", A.video, "-vf", "scale=54:96,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout; F = [raw[i:i + n] for i in range(0, len(raw) - n + 1, n)]; diff = lambda a, b: sum(abs(x - y) for x, y in zip(a, b)) / n; D = [diff(a, b) for a, b in zip(F, F[1:])]
 for i in range(1, len(F) - 1):
     if min(D[i - 1], D[i]) > 4 and min(D[i - 1], D[i]) > 1.5 * diff(F[i - 1], F[i + 1]) + 3: bad.append(f"one odd frame at {i / fps:.2f} s: it matches neither neighbour. Look at it; if a layer is missing, render again with PARALLEL=3")
+if A.scenes:      # captions drawn by the engine must stay put while they are up
+    D_ = json.load(open(A.scenes)); y = (D_.get("captionLook") or {}).get("y", D_.get("captionY", 1430)); band = subprocess.run(["ffmpeg", "-v", "error", "-i", A.video, "-vf", f"scale=1080:1920,crop=640:90:220:{y - 4},format=gray,sobel,scale=32:4:flags=area", "-f", "rawvideo", "-"], capture_output=True).stdout; edge = [sum(band[i:i + 128]) / 128 for i in range(0, len(band) - 127, 128)]; gone = []
+    if (D_.get("captionLook") or {}).get("look", "strip" if D_.get("style") == "paper" else "plain") == "plain":
+        for c in D_.get("captions", []):      # letters have hard edges. If they vanish, the edges drop at once and come back at once; a new shot behind them changes only once
+            a = round(c["from"] * fps) + 1; e = edge[a:round(c["to"] * fps) - 1]; k = 1
+            while k < len(e) - 1:
+                z = k
+                while z < len(e) and e[z] < e[k - 1] * .65 and e[k - 1] - e[z] > 6: z += 1
+                if 0 < z - k <= 12 and z < len(e) and e[z] > max(e[k:z]) + .6 * (e[k - 1] - max(e[k:z])): gone += [(a + q) / fps for q in range(k, z)]
+                k = max(z, k + 1)
+    else:      # on a strip or box: the whole band changes at once and comes back
+        g = subprocess.run(["ffmpeg", "-v", "error", "-i", A.video, "-vf", f"scale=1080:1920,crop=640:90:220:{y - 4},scale=64:9:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout; g = [g[i:i + 576] for i in range(0, len(g) - 575, 576)]
+        for c in D_.get("captions", []):
+            a = round(c["from"] * fps) + 1; q = g[a:round(c["to"] * fps) - 1]
+            if len(q) < 5: continue
+            m = [sorted(k)[len(k) // 2] for k in zip(*q)]; e = [sum(abs(x - z) for x, z in zip(p, m)) / 576 for p in q]; mid = sorted(e)[len(e) // 2]; off = [v > 2.5 * mid + 14 for v in e]; k = 0
+            while k < len(off):
+                z = k
+                while z < len(off) and off[z]: z += 1
+                if 0 < z - k <= 12 and 0 < k and z < len(off) and min(abs(e[k] - e[k - 1]), abs(e[z - 1] - e[z])) > 10: gone += [(a + n) / fps for n in range(k, z)]
+                k = max(z, k + 1)
+    if gone: bad.append(f"captions flicker, first at {gone[0]:.2f} s ({len(gone)} pictures)")
 whole = os.path.splitext(A.video)[0] + "-sheet.jpg"; many = max(1, round(T * 3)); ff("-i", A.video, "-an", "-vf", f"fps=3,scale=180:-2,tile={min(12, many)}x{-(-many // 12)}:padding=4", "-frames:v", "1", "-update", "1", whole); print("look at", whole)
 if cuts:
     rows = len(cuts); sel = "+".join(f"between(n,{round(c * fps) - 3},{round(c * fps) + 3})" for c in cuts); sheet = os.path.splitext(A.video)[0] + "-cuts.jpg"
@@ -44,19 +64,31 @@ if A.sound:
         with tempfile.TemporaryDirectory() as t:      # every line alone from its source, then the same moment in each channel; one run, so the model loads once
             V = sorted(S.get("voice", []), key=lambda v: v["at"]); names = []
             def cut(name, src, start, dur, af): ff("-ss", f"{max(0, start):.3f}", "-t", f"{dur:.3f}", "-i", src, "-vn", "-af", af + ",apad=pad_dur=0.8", "-ac", "1", "-ar", "16000", f"{t}/{name}.wav"); names.append(name)
-            for n, v in enumerate(V):
-                f = v["file"]; k = v.get("speed", 1); d = (v["out"] - v["in"]) / k; cut(f"{n}_want", full(f if f[0] in "~/" else os.path.join(os.path.dirname(A.sound), f)), v["in"], v["out"] - v["in"], f"atempo={k}")
-                for c, side in enumerate(("left", "right")): [cut(f"{n}_{side}{q}", A.video, v["at"] - lead, d + lead + .05, f"pan=mono|c0=c{c}") for q, lead in (("", .05), ("b", .3))]
+            memo = os.path.expanduser("~/.cache/edits-reel/heard.json"); known = json.load(open(memo)) if os.path.exists(memo) else {}; src = lambda v: full(v["file"] if v["file"][0] in "~/" else os.path.join(os.path.dirname(A.sound), v["file"])); key = lambda v: "|".join(map(str, (src(v), int(os.path.getmtime(src(v))), v["in"], v["out"], v.get("speed", 1), A.lang)))
+            def listen():      # every new recording in one run, so the model loads once
+                new = [n for n in names if not os.path.exists(f"{t}/{n}.wav.txt")]
+                W = subprocess.run(["whisper-cli", "-m", model, "-l", A.lang, "-mc", "0", "-np", "-nt", "-otxt", *[f"{t}/{n}.wav" for n in new]], capture_output=True) if new else None
+                return "" if not new or not W.returncode and all(os.path.exists(f"{t}/{n}.wav.txt") for n in new) else (W.stderr.decode(errors="replace").strip()[-200:] or "no reason given")
+            read = lambda n: clean(open(f"{t}/{n}.wav.txt", errors="replace").read()) if os.path.exists(f"{t}/{n}.wav.txt") else []; low = []; unsure = []; length = lambda v: (v["out"] - v["in"]) / v.get("speed", 1); match = lambda a, b: difflib.SequenceMatcher(None, sounds(a), sounds(b), autojunk=False).ratio()
             if not V: print("no spoken lines listed: checking only for voices that shouldn't be there")
-            W = subprocess.run(["true"] if not V else ["whisper-cli", "-m", model, "-l", A.lang, "-mc", "0", "-np", "-nt", "-otxt", *[f"{t}/{n}.wav" for n in names]], capture_output=True)
-            if W.returncode or any(not os.path.exists(f"{t}/{n}.wav.txt") for n in names): bad.append("sound NOT checked: Whisper failed. " + W.stderr.decode(errors="replace").strip()[-200:]); V = []
-            read = lambda n: clean(open(f"{t}/{n}.wav.txt", errors="replace").read()) if os.path.exists(f"{t}/{n}.wav.txt") else []; low = []; unsure = []
             for n, v in enumerate(V):
-                want = read(f"{n}_want")
-                if not want or len(want) > 3 and len(set(want)) < len(want) * .72: unsure.append(f"line {n + 1} at {v['at']:.1f} s"); continue      # the listener itself stutters on this one
+                if key(v) not in known: cut(f"{n}_want", src(v), v["in"], v["out"] - v["in"], tempo(v.get('speed', 1)))
+                for c, side in enumerate(("left", "right")): cut(f"{n}_{side}", A.video, v["at"] - .05, length(v) + .1, f"pan=mono|c0=c{c}")
+            err = listen(); want = {}
+            if err: bad.append("sound NOT checked: Whisper failed. " + err); V = []
+            for n, v in enumerate(V):
+                want[n] = known.get(key(v)) or read(f"{n}_want")
+                if want[n]: known[key(v)] = want[n]
+            if V: os.makedirs(os.path.dirname(memo), exist_ok=True); json.dump(dict(list(known.items())[-600:]), open(memo, "w"), ensure_ascii=False)
+            stutter = lambda w: not w or len(w) > 3 and len(set(w)) < len(w) * .72      # the listener itself trips on this line
+            weak = [(n, c, side) for n, v in enumerate(V) if not stutter(want[n]) for c, side in enumerate(("left", "right")) if match(want[n], read(f"{n}_{side}")) < .8]
+            for n, c, side in weak: cut(f"{n}_{side}b", A.video, V[n]["at"] - .3, length(V[n]) + .35, f"pan=mono|c0=c{c}")
+            if weak: listen()
+            for n, v in enumerate(V):
+                if stutter(want[n]): unsure.append(f"line {n + 1} at {v['at']:.1f} s"); continue
                 for side in ("left", "right"):
-                    r, got = max((difflib.SequenceMatcher(None, sounds(want), sounds(g), autojunk=False).ratio(), g) for g in (read(f"{n}_{side}"), read(f"{n}_{side}b"))); low.append(r)
-                    if r < .72: bad.append(f"line {n + 1} at {v['at']:.1f} s is not clear in the {side} channel ({r * 100:.0f}%). Said: {' '.join(want)} | Heard: {' '.join(got) or 'nothing'}")
+                    r, got = max((match(want[n], g), g) for g in (read(f"{n}_{side}"), read(f"{n}_{side}b"))); low.append(r)
+                    if r < .72: bad.append(f"line {n + 1} at {v['at']:.1f} s is not clear in the {side} channel ({r * 100:.0f}%). Said: {' '.join(want[n])} | Heard: {' '.join(got) or 'nothing'}")
             if V and not low: bad.append("sound NOT checked: Whisper heard no words in any line. Is --lang right?")
             if unsure: print("could not check by listening, play these yourself: " + "; ".join(unsure))
             if low: print(f"sound: {len(V)} lines checked in each channel, average match {sum(low) / len(low) * 100:.0f}%, weakest {min(low) * 100:.0f}%")
@@ -68,9 +100,12 @@ if A.sound:
             else:
                 def level(af): x = array.array("h", subprocess.run(["ffmpeg", "-v", "error", "-ss", "0.0764", "-i", t + "/only.wav", "-af", af, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout); return [20 * math.log10(max(1, math.sqrt(sum(v * v for v in x[i:i + 1600]) / 1600)) / 32768) for i in range(0, len(x) - 1600, 1600)]
                 mid, side = level("pan=mono|c0=0.5*c0+0.5*c1"), level("pan=mono|c0=0.5*c0-0.5*c1"); said = [(v["at"], v["at"] + (v["out"] - v["in"]) / v.get("speed", 1)) for v in S.get("voice", [])]      # natural sound may well come from one side; a spoken line may not
-                gap = [(b - a, i / 10) for i, (a, b) in enumerate(zip(mid, side)) if max(a, b) > -35 and any(p - .3 <= i / 10 <= z + .4 for p, z in said)]; q = sorted(g for g, _ in gap)
-                if q and q[int(len(q) * .9)] > -18:
-                    worst = max(gap)[1]; m = f"a voice is stronger on one side, most at {worst:.1f} s: two lines may be over each other in one ear"
+                gap = [b - a if max(a, b) > -35 and any(p - .3 <= i / 10 <= z + .4 for p, z in said) else None for i, (a, b) in enumerate(zip(mid, side))]; odd = []      # judged over 0.8 s at a time: in good mixes the worst stretch was -24, with one voice over another in one ear -13 or more
+                for i in range(len(gap) - 7):
+                    w = sorted(g for g in gap[i:i + 8] if g is not None)
+                    if len(w) >= 5 and w[len(w) // 2] > -18: odd.append(i / 10)
+                if odd:
+                    ends = [x for x, y in zip(odd, odd[1:] + [1e9]) if y - x > 1]; starts = [x for x, y in zip(odd, [-1e9] + odd) if x - y > 1]; m = "a voice is stronger on one side, from " + ", ".join(f"{a:.1f} to {b + .8:.1f} s" for a, b in list(zip(starts, ends))[:4]) + ": two lines may be over each other in one ear"
                     print("note: " + m) if A.edits else bad.append(m)
                 line = [(v["at"], v["at"] + (v["out"] - v["in"]) / v.get("speed", 1)) for v in S.get("voice", []) + S.get("natural", [])]; out = [i / 10 for i, (a, b) in enumerate(zip(mid, side)) if max(a, b) > -38 and not any(p - .25 <= i / 10 <= z + .35 for p, z in line)]; run = []
                 for x in out + [1e9]:

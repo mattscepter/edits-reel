@@ -72,5 +72,13 @@ silent = [i for i in unsure if "silent" in unsure[i]]
 print("Not trusted, run again with --hint or ask:", ", ".join(i for i in unsure if i not in silent) or "none")
 if silent: print(f"Almost silent, any words ignored: {len(silent)} clips. Check the picture sheets: is anyone talking in", ", ".join(silent) + "?")
 if crammed: print("Timing lost in:", ", ".join(crammed), "- read them in transcript.md. Crew talk only: fine. Anything like a script line: transcribe those clips alone.")
+holes = []      # sound going on, and not one word written down
+for i in C:
+    if not W.get(i) or not os.path.exists(f"{work}/audio/{i}.wav"): continue
+    q = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", f"{work}/audio/{i}.wav", "-af", "silencedetect=noise=-32dB:d=0.3", "-f", "null", "-"], capture_output=True, text=True).stderr; quiet = list(zip(map(float, re.findall(r"silence_start: (-?[\d.]+)", q)), map(float, re.findall(r"silence_end: (-?[\d.]+)", q))))
+    e = [0] + [x for w in W[i] for x in (w["s"], w["e"])] + [C[i]["duration"]]
+    for a, b in zip(e[::2], e[1::2]):
+        if b - a > 2 and (b - a) - sum(max(0, min(b, y) - max(a, x)) for x, y in quiet) > 1.5: holes.append(f"{i} from {a:.1f} to {b:.1f} s")
+if holes: print("SOUND BUT NO WORDS, listen to each alone with whisper_transcribe.py --piece <clip>:<from>-<to>, then run this again:", "; ".join(holes[:12]) + (f" and {len(holes) - 12} more" if len(holes) > 12 else ""))
 print("Loud but no words (listen again alone):", ", ".join(i for i in C if S[i] == "no words" and C[i]["meanDb"] > -40) or "none")
 sys.exit(1 if missing or any(v.startswith("NOT") for v in S.values()) else 0)

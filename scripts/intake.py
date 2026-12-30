@@ -6,7 +6,7 @@ Audio files (a voiceover, a song) are taken in too and transcribed like clips.
 Writes: clips.json, intake.md, proxy/, sheets/, audio/ (one wav per clip), listen/ (joined wavs, only for transcribing in Edits),
 and shotlog.md: one line per clip for you to fill in after looking. coverage.py fails while any line is empty.
 Sheets show moments by time, closer together where the picture changes or something loud happens, each marked with its second.""" 
-import array, json, math, os, re, subprocess, sys
+import array, json, math, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 from PIL import Image, ImageDraw, ImageFont
@@ -17,6 +17,7 @@ if "--rotate" in a:
 raw, work = (os.path.abspath(os.path.expanduser(x)) for x in a[:2])
 for d in ("proxy", "sheets", "audio", "listen", "frames"): os.makedirs(f"{work}/{d}", exist_ok=True)
 def run(*c): return subprocess.run(c, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+CHIP = ["-hwaccel", "videotoolbox"] if sys.platform == "darwin" else []      # let the Mac's video chip read the 4K
 def ok(*c):
     r = run(*c)
     if r.returncode: raise SystemExit("failed: " + " ".join(c)[:300] + "\n" + r.stderr[-600:])
@@ -64,18 +65,25 @@ def work_on(c):
         for f in os.listdir(work + "/proxy"):
             if f.startswith(i + ".mp4."): os.remove(f"{work}/proxy/{f}")
         vf = {"cw": "transpose=1,", "ccw": "transpose=2,"}.get(c["rotate"], "") + "scale='if(gt(iw,ih),960,540)':-2,fps=25,format=yuv420p"
-        ok("ffmpeg", "-nostdin", "-v", "error", "-y", "-threads", "3", "-i", c["file"], "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-f", "mp4", px + ".part")
+        make = lambda how: ["ffmpeg", "-nostdin", "-v", "error", "-y", *how, "-threads", "3", "-i", c["file"], "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-f", "mp4", px + ".part"]
+        # the chip refuses some pictures in some files and leaves them out without failing, so one complaint means doing that clip the slow way
+        fast = CHIP and run(*make(CHIP + ["-xerror"])); got = run("ffprobe", "-v", "error", "-count_packets", "-select_streams", "v", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", px + ".part").stdout.strip(" ,\n") if fast and not fast.returncode and not fast.stderr.strip() else ""
+        if not got.isdigit() or c["frames"] and c["fps"] and abs(int(got) - c["frames"] / c["fps"] * 25) > 2: ok(*make([]))
         os.rename(px + ".part", px); open(mark, "w").close()
-    d = c["duration"]; c["meanDb"] = c["peakDb"] = None
+    d = c["duration"]; c["meanDb"] = c["peakDb"] = None; note = f"{work}/frames/{i}.json"; sig = [c["rotate"], st.st_size, int(st.st_mtime), 2]
+    if os.path.exists(note):      # looked at before, and nothing changed
+        N = json.load(open(note))
+        if N["sig"] == sig and all(os.path.exists(q[2]) for q in N["looks"]) and (not c["audioTracks"] or os.path.exists(f"{work}/audio/{i}.wav")): c.update(meanDb=N["meanDb"], peakDb=N["peakDb"], looks=N["looks"]); return
     if c["audioTracks"]:
         # every audio track is mixed in, so a voice on a second mic is not lost
         n = c["audioTracks"]; mix = "".join(f"[0:a:{k}]" for k in range(n)) + f"amix=inputs={n}:normalize=0,"
-        v = run("ffmpeg", "-nostdin", "-hide_banner", "-i", c["file"], "-filter_complex", mix + "volumedetect[o]", "-map", "[o]", "-f", "null", "-").stderr
+        v = run("ffmpeg", "-nostdin", "-hide_banner", "-vn", "-i", c["file"], "-filter_complex", mix + "volumedetect[o]", "-map", "[o]", "-f", "null", "-").stderr
         c["meanDb"], c["peakDb"] = (float(re.search(k + r"_volume: (-?[\d.]+|-inf)", v).group(1)) for k in ("mean", "max"))
-        ok("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", c["file"], "-filter_complex", mix + "highpass=f=100,dynaudnorm=f=250:g=15:m=60:p=0.8,aresample=48000,aformat=channel_layouts=mono[o]", "-map", "[o]", f"{work}/audio/{i}.wav")
+        ok("ffmpeg", "-nostdin", "-v", "error", "-y", "-vn", "-i", c["file"], "-filter_complex", mix + "highpass=f=100,dynaudnorm=f=250:g=15:m=60:p=0.8,aresample=48000,aformat=channel_layouts=mono[o]", "-map", "[o]", f"{work}/audio/{i}.wav")
     for f in os.listdir(work + "/frames"):
         if f.startswith(i + "_"): os.remove(f"{work}/frames/{f}")
-    if c.get("audioOnly"): return
+    keep = lambda: json.dump(dict(sig=sig, meanDb=c["meanDb"], peakDb=c["peakDb"], looks=c.get("looks", [])), open(note, "w"))
+    if c.get("audioOnly"): keep(); return
     step = next(s for most, s in ((6, 1), (20, 1.5), (60, 2.5), (180, 4), (1e9, 8)) if d <= most); at = {round(step * (k + .5), 2): "" for k in range(min(90, max(1, int(d / step))))}
     raw4 = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", px, "-an", "-vf", "fps=4,scale=16:28,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout; n = 448
     diff = [sum(abs(x - y) for x, y in zip(raw4[k:k + n], raw4[k + n:k + 2 * n])) / n for k in range(0, len(raw4) - 2 * n + 1, n)]
@@ -84,12 +92,13 @@ def work_on(c):
             if most and all(abs(t - q) > .45 for q in at) and t < d - .1: at[round(t, 2)] = why; most -= 1
     mid = sorted(diff)[len(diff) // 2] if diff else 0; add([(v, (k + 1.6) / 4) for k, v in enumerate(diff) if v > max(6, 2 * mid)], "moves", max(2, len(at) // 3))
     if c["audioTracks"] and d > 8:
-        x = array.array("h", subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", c["file"], "-map", "0:a:0", "-ac", "1", "-ar", "4000", "-f", "s16le", "-"], capture_output=True).stdout); e = [math.sqrt(sum(s * s for s in x[k:k + 1000]) / 1000) + 1 for k in range(0, len(x) - 1000, 1000)]
+        x = array.array("h", subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", c["file"], "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "4000", "-f", "s16le", "-"], capture_output=True).stdout); e = [math.sqrt(sum(s * s for s in x[k:k + 1000]) / 1000) + 1 for k in range(0, len(x) - 1000, 1000)]
         if e: m = sorted(e)[len(e) // 2]; add([(v, k / 4 + .1) for k, v in enumerate(e) if v > 4 * m], "loud", max(1, int(d / 20)))
     c["looks"] = []
     for t, why in sorted(at.items()):
         p = f"{work}/frames/{i}_{t:07.2f}.jpg"; run("ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", px, "-frames:v", "1", "-q:v", "3", "-vf", "scale=170:302:force_original_aspect_ratio=decrease,pad=170:302:(ow-iw)/2:(oh-ih)/2", p)
         if os.path.exists(p): c["looks"].append([t, why, p])
+    keep()
 with ThreadPoolExecutor(5) as e: list(e.map(work_on, C))
 
 F, G_ = (ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", z) for z in (19, 15)); cells = [(c, k, *q) for c in C for k, q in enumerate(c.get("looks", []))]; COLS, ROWS = 12, 5

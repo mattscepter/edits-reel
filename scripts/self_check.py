@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as t:
     w("s.json", dict(id="check", title="Check", scenes=scenes)); page("storyboard without video", "--plan", t + "/s.json", t + "/plan.html")
     if shutil.which("ffmpeg") and shutil.which("ffprobe"):
         run("ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=270x480:r=30:d=4", "-f", "lavfi", "-i", "sine=d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", t + "/a.mp4")
-        w("clips.json", dict(clips=[dict(id="a", proxy=t + "/a.mp4", duration=4)])); w("cut.json", dict(shots=[{"clip": "a", "in": 0, "out": 2, "speed": 1.25, "hold": .4}, {"clip": "a", "in": 2, "out": 4}]))
+        w("clips.json", dict(clips=[dict(id="a", proxy=t + "/a.mp4", duration=4)])); w("cut.json", dict(shots=[{"clip": "a", "in": 0, "out": 2, "speed": 1.25, "hold": .4}, {"clip": "a", "in": 2, "out": 3, "speed": .4, "own": .5}]))
         page("storyboard with video", t, t + "/cut.json", t + "/s.json", t + "/cut.html")
 
 # 2b. mistakes that once got through
@@ -53,6 +53,13 @@ with tempfile.TemporaryDirectory() as t:
         for extra in (["--sound", t + "/s.json"], []):
             o = subprocess.run([sys.executable, R + "/scripts/check_render.py", t + "/v.mp4", *extra], capture_output=True, text=True, env=dict(os.environ, PATH=t + "/bin:" + os.environ["PATH"], PYTHONDONTWRITEBYTECODE="1"))
             if not o.returncode or "NOT checked" not in o.stdout: bad.append("check_render.py passes when the sound was never checked")
+    if shutil.which("ffmpeg"):      # letters that vanish for three pictures in the middle of a caption
+        bars = ",".join(f"drawbox=x={60 + 12 * k}:y=360:w=5:h=18:color=white:t=fill:enable='FLICKER'" for k in range(12))
+        json.dump(dict(captionLook=dict(look="plain", y=1430), captions=[{"from": .1, "to": 1.8, "words": [["a", .1]]}], scenes=[]), open(t + "/cap.json", "w"))
+        for name, on, want in (("steady", "1", 0), ("vanishing", "not(between(n,24,26))", 1)):
+            run("ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=270x480:r=30:d=2", "-vf", bars.replace("FLICKER", on), "-c:v", "libx264", "-pix_fmt", "yuv420p", t + f"/{name}.mp4")
+            o = run(sys.executable, R + "/scripts/check_render.py", t + f"/{name}.mp4", "--no-voice", "--scenes", t + "/cap.json")
+            if ("captions flicker" in o.stdout) != bool(want): bad.append(f"check_render.py is wrong about {name} captions: " + (o.stderr or o.stdout)[-200:])
 done.append("past mistakes")
 
 # 3. nothing private

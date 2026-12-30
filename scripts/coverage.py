@@ -4,11 +4,12 @@ Usage: coverage.py <work_dir> <cut.json> [out.md] [--sound sound.json]
 cut.json: {"kind": "ad|talking|story",
   "points":  [{"point":"Free cutlery","line":7} | {"point":...,"shot":12} | {"point":...,"graphic":"FREE, on the box"} | {"point":...,"left out":"client says not yet"}],
   "voice":   [{"clip":"voiceover","in":32.4,"out":38.2,"at":34.0,"speed":1.0,"say":"Every package includes free cutlery"}],
-  "shots":   [{"clip":"4086","in":1.3,"out":2.5,"what":"plates lifted","speed":1.0,"hold":0,"own":0.5,"lut":"x.cube"}],
+  "shots":   [{"clip":"4086","in":1.3,"out":2.5,"what":"plates lifted","speed":1.0,"hold":0,"own":0.5,"lut":"x.cube","who":["host","man in red"]}],
   "skipped": [{"clips":["4091"],"group":"Worth a look|Not this story|Other take|Repeat|Unusable","why":"..."}]}
   voice   its own layer over any picture. "at" is the second in the reel. A line said on camera is listed here too, with the same speed as its shot.
           Without "voice" and without any "own", every shot plays its own sound.
   own     how loud a shot's own sound is under or without the voice, 0 to 1. Leave out for silent.
+  who     the people you can recognise in the shot, by a plain name. It counts them, because the same guest in four shots makes a party look small.
   "natural": [{"clip":"4082","in":2,"out":7,"at":3.5,"level":0.8}]   real sound laid under other pictures, so it can run across a cut
   speed   1.06 plays 6% faster. hold: seconds the last picture stays.
 --sound writes the voice and natural sound as sound.json for assemble.py and check_render.py; music and effects already in that file are kept."""
@@ -64,6 +65,11 @@ if os.path.exists(work + "/shotlog.md"):
     if blank: bad.append(f"shotlog.md is empty for {len(blank)} clips: " + ", ".join(blank[:20]) + (" ..." if len(blank) > 20 else ""))
 many = {i: sum(s["clip"] == i for s in D["shots"]) for i in used}
 if any(v > 2 for v in many.values()): warn.append("used more than twice: " + ", ".join(f"{i} ({v}x)" for i, v in many.items() if v > 2))
+faces = {}
+for n, s in enumerate(D["shots"], 1):
+    for p in s.get("who", []): faces.setdefault(p, []).append(n)
+if faces: warn.append("people: " + ", ".join(f"{p} in {len(v)}" for p, v in sorted(faces.items(), key=lambda x: -len(x[1]))) + (". Is that right, or does it look like the same few people?" if any(len(v) > 3 for v in faces.values()) else ""))
+elif D.get("kind") != "talking": warn.append('nobody is named in "who", so people who appear too often are not counted')
 L = [f"# Cut: {len(rows)} shots, {t:.2f} s, from {len(set(used))} of {len(C)} clips", "", *rows] + (["", "# Voice", *said] if said else []) + (["", "# Selling points", *pts] if pts else []) + ["", "# Skipped"]
 for g in sorted(skipped, key=lambda g: g["group"] != "Worth a look"): L.append(f"- **{g['group']}** {', '.join(g['clips'])}: {g['why']}")
 L += ["", "# Never received"] + ([f"- {g['files']} file(s) between {g['after']} and {g['before']}" + (f", {g['seconds']:.0f} s recorded" if g["seconds"] else "") for g in J["gaps"]] or ["- Nothing missing"])

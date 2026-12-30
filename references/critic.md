@@ -13,13 +13,15 @@ mkdir -p <work>/crit && cp a.mp4 <work>/crit/one.mp4 && cp b.mp4 <work>/crit/two
 ```
 Swap the order between rounds, because whatever comes first tends to be favoured. Start a new agent each time, not a fork, with:
 
-> You are a demanding short-form video creative director. These are versions of the same vertical reel (what it is for, one line): <paths>. You don't know who made them or why. Judge only what is on screen. Extract frames with ffmpeg into <work folder>: about 4 a second for each, then full-size frames at every cut and the fastest moves. You can't hear audio, so don't judge it. Don't change the videos or read other folders.
+> You are a demanding short-form video creative director. These are versions of the same vertical reel, <an ad for ... / someone explaining ... / a personal story about ...>: <paths>. <One line from kinds.md on what good means for this kind.> You don't know who made them or why. Judge only what is on screen. Start from these sheets: <the -sheet.jpg and -cuts.jpg that check_render.py made>. Then extract larger frames with ffmpeg into <work folder> only where you need a closer look. You can't hear audio, so don't judge it. Don't change the videos or read other folders.
 > 1. Which would you post first, and why? How sure are you?
 > 2. For EACH, the three weakest moments: exact time, what is wrong (unreadable, text over a face, bad cut-out edge, clutter, repetition, slow, awkward framing, outside the safe area: top 12%, bottom 18%), and a specific fix.
 > 3. What is repeated too often? What looks like a template?
 > 4. Any single-frame glitches, with times.
 > 5. What must be protected in each when it is fixed?
 > Be blunt. Under 600 words.
+
+If there is only one version, drop question 1 and ask for the weakest moments and what to protect. Don't invent a rival for it.
 
 Then:
 - Check each point on the frames yourself. Critics are wrong too, mostly about intent and matters of taste.
@@ -32,7 +34,7 @@ Then:
 Use it on the full draft, before the review page. Different agent. Give it the video and the transcript of what is said, nothing about the brief.
 
 > You are scrolling Instagram and this comes up: <path>. This is what is said, with times: <transcript>. Look at about 3 frames a second. Then tell me:
-> 1. What is this for, who is it for, and what should I do next?
+> 1. <ad: What is this for, who is it for, and what should I do next? / talking: What would you tell a friend it said? / story: What did you feel, and when? Do you want to know what happens next?>
 > 2. When would you have scrolled away? Give the time, or say you wouldn't have.
 > 3. Which moment do you remember?
 > 4. Which part could go without losing anything?

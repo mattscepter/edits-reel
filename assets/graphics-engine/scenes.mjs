@@ -9,6 +9,7 @@ const root = path.dirname(fileURLToPath(import.meta.url)), [json, mode, ...rest]
 if (!json || !["still", "video"].includes(mode) || !rest.length) fail("usage: node scenes.mjs <scenes.json> still <seconds...> | video <out.mp4>");
 const file = path.resolve(json), D = JSON.parse(fs.readFileSync(file, "utf8")), dir = path.resolve(path.dirname(file), (D.layers || "").replace(/^~/, os.homedir()));
 if (!D.layers || !fs.existsSync(dir + "/media.json")) fail(`"layers" must point to a folder made by cutouts.py (looked in ${dir})`);
+if (D.brand) { const b = path.resolve(path.dirname(file), D.brand.replace(/^~/, os.homedir())); if (!fs.existsSync(b)) fail(`brand file not found: ${b}`); const B = JSON.parse(fs.readFileSync(b, "utf8")); for (const k of ["colors", "fonts", "captionLook"]) D[k] = {...B[k], ...D[k]}; D.papers ??= B.papers; }
 const media = JSON.parse(fs.readFileSync(dir + "/media.json", "utf8")), known = [...fs.readFileSync(root + "/src/scenes/Scenes.tsx", "utf8").matchAll(/^WORK\.(\w+) =/gm)].map((m) => m[1]), bad = [];
 let end = 0; D.scenes.forEach((s, i) => { if (Math.abs(s.from - end) > 0.02) bad.push(`scene ${i + 1} starts at ${s.from}, but the one before ends at ${end}`); end = s.to; });
 if (Math.abs(end - D.duration) > 0.04) bad.push(`scenes end at ${end}, duration is ${D.duration}`);
@@ -18,7 +19,13 @@ const walk = (ls, i, s) => ls.forEach((l) => { const w = `scene ${i + 1}, ${l.ty
   const a = l.from ?? s.from, b = l.to ?? s.to, src = Array.isArray(l.src) ? [Math.min(...l.src.map((q) => q[1])), Math.max(...l.src.map((q) => q[1]))] : [l.src, l.src + (b - a) * (l.speed ?? 1)];
   if (src[0] < m.offset - 0.02 || src[1] > m.offset + m.frames / m.fps + 0.06) bad.push(`${w}: uses ${l.clip} ${src.map((v) => v.toFixed(2)).join("-")} s, but only ${m.offset}-${(m.offset + m.frames / m.fps).toFixed(2)} was prepared`);
   if (k !== "full") for (const [x, y] of m.breaks || []) if (src[0] < y && src[1] > x) bad.push(`${w}: the cut-out of ${l.clip} breaks at ${x}-${y} s. End the shot before, or slow it down`); });
-D.scenes.forEach((s, i) => walk(s.layers, i, s)); if (bad.length) fail(bad.join("\n"));
+D.scenes.forEach((s, i) => walk(s.layers, i, s));
+const need = {colors: new Set(D.captions?.length ? ["text", "accent", "ink"] : []), fonts: new Set(D.captions?.length ? ["body"] : [])}; if (D.captions?.length && (D.captionLook?.look ?? (D.style === "paper" ? "strip" : "")) === "strip") need.colors.add("paper");
+const uses = (ls) => ls.forEach((l) => { const c = {strip: "paper", stamp: "paper", table: "paper", card: "bg", doors: "bg", shape: "dark", burst: "dark"}[l.type]; if (c && !l.color) need.colors.add(c); if (l.type === "tear" && !l.rim) need.colors.add("paper"); if (l.type === "doors" && !l.ink) need.colors.add("dark");
+  if (["word", "count", "crowd", "letters", "strip", "stamp", "bunting", "balloons"].includes(l.type)) for (const q of ["text", "accent", "ink"]) need.colors.add(q); if (l.type === "strip" && !l.font) need.fonts.add("body");
+  const t = {word: "big", count: "big", crowd: "big", letters: "cut", stamp: "cut", bunting: "cut"}[l.type]; if (t && !l.font) need.fonts.add(t); if (l.layers) uses(l.layers); }); D.scenes.forEach((s) => uses(s.layers));
+const want = {colors: [...need.colors], fonts: [...need.fonts]};
+for (const [k, names] of Object.entries(want)) { const miss = names.filter((n) => !D[k]?.[n]); if (miss.length) bad.push(`no ${k} chosen for: ${miss.join(", ")}. There is no built-in look: set them in the brand file or here`); } if (bad.length) fail(bad.join("\n"));
 const inputProps = {fps: 30, width: 1080, height: 1920, ...D, media};
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "scenes-")), ch = {browserExecutable: process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", chromeMode: "chrome-for-testing"};
 let code = 0;

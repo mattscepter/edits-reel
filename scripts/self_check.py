@@ -32,14 +32,28 @@ def page(name, *args):
     h = open(args[-1], encoding="utf-8").read()
     if read("assets/storyboard/app.js") not in h or read("assets/storyboard/styles.css") not in h: bad.append(f"{name} is not the template")
     done.append(name)
-scenes = [dict(k="footage", desc="Coffee is poured.", say="The best coffee in town", text="Best coffee", on="coffee"), dict(k="list", desc="The menu.", text="Coffee · Cake", secs=2)]
+scenes = [dict(k="footage", why="shows what is sold", hear="voice", desc="Coffee is poured.", say="The best coffee in town", text="Best coffee", on="coffee"), dict(k="list", why="shows there is a choice", hear="music", desc="The menu.", text="Coffee · Cake", secs=2)]
 with tempfile.TemporaryDirectory() as t:
     w = lambda n, d: json.dump(d, open(f"{t}/{n}", "w"))
     w("s.json", dict(id="check", title="Check", scenes=scenes)); page("storyboard without video", "--plan", t + "/s.json", t + "/plan.html")
     if shutil.which("ffmpeg") and shutil.which("ffprobe"):
         run("ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=270x480:r=30:d=4", "-f", "lavfi", "-i", "sine=d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", t + "/a.mp4")
-        w("clips.json", dict(clips=[dict(id="a", proxy=t + "/a.mp4", duration=4)])); w("cut.json", dict(shots=[{"clip": "a", "in": 0, "out": 2}, {"clip": "a", "in": 2, "out": 4}]))
+        w("clips.json", dict(clips=[dict(id="a", proxy=t + "/a.mp4", duration=4)])); w("cut.json", dict(shots=[{"clip": "a", "in": 0, "out": 2, "speed": 1.25, "hold": .4}, {"clip": "a", "in": 2, "out": 4}]))
         page("storyboard with video", t, t + "/cut.json", t + "/s.json", t + "/cut.html")
+
+# 2b. mistakes that once got through
+with tempfile.TemporaryDirectory() as t:
+    clip = dict(id="a", file="a.mp4", duration=10); json.dump(dict(clips=[clip, dict(clip, id="b"), dict(clip, id="vo", audioOnly=True)], gaps=[]), open(t + "/clips.json", "w"))
+    good = dict(kind="ad", points=[dict(point="Free delivery", line=1)], voice=[{"clip": "vo", "in": 0, "out": 2, "at": 1}], shots=[{"clip": "a", "in": 0, "out": 6, "what": "x", "speed": 1.5}], skipped=[dict(clips=["b"], group="Repeat", why="Same as a, but shaky")])
+    def cut(name, want, **change): json.dump(dict(good, **change), open(t + "/c.json", "w")); o = run(sys.executable, R + "/scripts/coverage.py", t, t + "/c.json").stdout; bad.extend([] if want in o else [f"coverage.py: {name}"])
+    cut("a sound cut is refused", "holds together"); cut("speed is ignored", "1 shots, 4.00 s"); cut("a missing selling point passes", "POINT NOT MADE", points=[dict(point="Price")]); cut("an unread clip passes", "NOT ACCOUNTED FOR", skipped=[]); cut("overlapping lines pass", "before the one above ends", voice=good["voice"] + [{"clip": "vo", "in": 3, "out": 4, "at": 2}])
+    if shutil.which("ffmpeg"):
+        os.makedirs(t + "/bin"); open(t + "/bin/whisper-cli", "w").write("#!/bin/sh\nexit 1\n"); os.chmod(t + "/bin/whisper-cli", 0o755)
+        run("ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=270x480:r=30:d=2", "-f", "lavfi", "-i", "sine=d=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", t + "/v.mp4"); json.dump(dict(voice=[{"file": t + "/v.mp4", "in": 0, "out": 1, "at": .5}]), open(t + "/s.json", "w"))
+        for extra in (["--sound", t + "/s.json"], []):
+            o = subprocess.run([sys.executable, R + "/scripts/check_render.py", t + "/v.mp4", *extra], capture_output=True, text=True, env=dict(os.environ, PATH=t + "/bin:" + os.environ["PATH"], PYTHONDONTWRITEBYTECODE="1"))
+            if not o.returncode or "NOT checked" not in o.stdout: bad.append("check_render.py passes when the sound was never checked")
+done.append("past mistakes")
 
 # 3. nothing private
 mine = os.path.expanduser("~/.config/edits-reel/local.md"); local = open(mine, encoding="utf-8").read() if os.path.exists(mine) else ""

@@ -2,12 +2,15 @@
 """Take in ALL the footage: probe, find missing files, make small copies, picture sheets and audio for transcription.
 Usage: intake.py <raw_dir> <work_dir> [--rotate ID=cw|ccw ...]
 Put work_dir under ~/Movies, the only place Edits can import from.
-Writes: clips.json, intake.md, proxy/, sheets/, audio/ (one wav per clip), listen/ (joined wavs, only for transcribing in Edits)."""
-import json, os, re, subprocess, sys
+Audio files (a voiceover, a song) are taken in too and transcribed like clips.
+Writes: clips.json, intake.md, proxy/, sheets/, audio/ (one wav per clip), listen/ (joined wavs, only for transcribing in Edits),
+and shotlog.md: one line per clip for you to fill in after looking. coverage.py fails while any line is empty.
+Sheets show moments by time, closer together where the picture changes or something loud happens, each marked with its second.""" 
+import array, json, math, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 from PIL import Image, ImageDraw, ImageFont
-EXT = (".mp4", ".mov", ".m4v", ".mts", ".mxf", ".mkv")
+AUDIO = (".wav", ".m4a", ".mp3", ".aac", ".aif", ".aiff", ".ogg", ".opus", ".flac"); EXT = (".mp4", ".mov", ".m4v", ".mts", ".mxf", ".mkv") + AUDIO
 a = sys.argv[1:]; rot = {}
 if "--rotate" in a:
     i = a.index("--rotate"); rot = dict(x.split("=") for x in a[i + 1:]); a = a[:i]
@@ -19,15 +22,17 @@ def ok(*c):
     if r.returncode: raise SystemExit("failed: " + " ".join(c)[:300] + "\n" + r.stderr[-600:])
     return r
 files = sorted(os.path.join(r, f) for r, _, fs in os.walk(raw) for f in fs if f.lower().endswith(EXT) and not f.startswith("._"))
-if not files: raise SystemExit("no video files in " + raw)
+if not files: raise SystemExit("no video or audio files in " + raw)
 stems = [os.path.splitext(os.path.basename(f))[0] for f in files]
 if len(set(stems)) != len(stems): raise SystemExit("two files share a name; rename one first")
-nums = [re.search(r"(\d+)$", s) for s in stems]
+sound = [f.lower().endswith(AUDIO) for f in files]; stems = [re.sub(r"[^\w-]+", "_", s) if a else s for s, a in zip(stems, sound)]
+nums = [None if a else re.search(r"(\d+)$", s) for s, a in zip(stems, sound)]
 short = [m.group(1) if m else s for m, s in zip(nums, stems)]
 ids = short if len(set(short)) == len(short) else stems
 
 def probe(x):
     i, f = x; j = json.loads(ok("ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", f).stdout)
+    if f.lower().endswith(AUDIO): return dict(id=i, file=f, audioOnly=True, width=0, height=0, fps=0, duration=float(j["format"]["duration"]), frames=0, audioTracks=1, timecode=None, created=None, transfer=None, landscape=False, rotate=None)
     v = next(s for s in j["streams"] if s["codec_type"] == "video"); au = [s for s in j["streams"] if s["codec_type"] == "audio"]
     r = int(next((d["rotation"] for d in v.get("side_data_list", []) if "rotation" in d), 0)); w, h = v["width"], v["height"]
     if r % 180: w, h = h, w
@@ -42,18 +47,20 @@ def tcf(c):
     if not c["timecode"]: return None
     h, m, s, f = map(int, re.split("[:;.]", c["timecode"])); return (h * 3600 + m * 60 + s) * round(c["fps"]) + f
 gaps = []; tg = []
-for p, c in zip(C, C[1:]):
+V = [c for c in C if not c.get("audioOnly")]
+for p, c in zip(V, V[1:]):
     t0, t1 = tcf(p), tcf(c); tg.append(None if None in (t0, t1) or not p["frames"] else (t1 - t0 - p["frames"]) / round(c["fps"]))
 known = [g for g in tg if g is not None]; recrun = bool(known) and sum(abs(g) < .1 for g in known) >= .6 * len(tg)
-for k, (p, c) in enumerate(zip(C, C[1:])):
+for k, (p, c) in enumerate(zip(V, V[1:])):
     m = int(c["id"]) - int(p["id"]) - 1 if p["id"].isdigit() and c["id"].isdigit() else 0
     s = tg[k] if recrun and tg[k] is not None and abs(tg[k]) >= .1 else None
     if m > 0 or s: gaps.append(dict(after=p["id"], before=c["id"], files=max(m, 0), seconds=s))
 
 # ---- small copies, sound level, frames
 def work_on(c):
-    i = c["id"]; px = f"{work}/proxy/{i}.mp4"; c["proxy"] = px; mark = px + "." + (c["rotate"] or "none")
-    if not (os.path.exists(px) and os.path.exists(mark)):
+    i = c["id"]; px = f"{work}/proxy/{i}.mp4"; c["proxy"] = px; st = os.stat(c["file"]); mark = f"{px}.{c['rotate'] or 'none'}-{st.st_size}-{int(st.st_mtime)}"      # a replaced original gets a new small copy
+    if c.get("audioOnly"): c.pop("proxy")
+    elif not (os.path.exists(px) and os.path.exists(mark)):
         for f in os.listdir(work + "/proxy"):
             if f.startswith(i + ".mp4."): os.remove(f"{work}/proxy/{f}")
         vf = {"cw": "transpose=1,", "ccw": "transpose=2,"}.get(c["rotate"], "") + "scale='if(gt(iw,ih),960,540)':-2,fps=25,format=yuv420p"
@@ -66,17 +73,35 @@ def work_on(c):
         v = run("ffmpeg", "-nostdin", "-hide_banner", "-i", c["file"], "-filter_complex", mix + "volumedetect[o]", "-map", "[o]", "-f", "null", "-").stderr
         c["meanDb"], c["peakDb"] = (float(re.search(k + r"_volume: (-?[\d.]+|-inf)", v).group(1)) for k in ("mean", "max"))
         ok("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", c["file"], "-filter_complex", mix + "highpass=f=100,dynaudnorm=f=250:g=15:m=60:p=0.8,aresample=48000,aformat=channel_layouts=mono[o]", "-map", "[o]", f"{work}/audio/{i}.wav")
-    for k in range(8):
-        ok("ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", "%.2f" % (d * (k + .4) / 8), "-i", px, "-frames:v", "1", "-vf", "scale=135:240:force_original_aspect_ratio=decrease,pad=135:240:(ow-iw)/2:(oh-ih)/2", f"{work}/frames/{i}_{k}.png")
+    for f in os.listdir(work + "/frames"):
+        if f.startswith(i + "_"): os.remove(f"{work}/frames/{f}")
+    if c.get("audioOnly"): return
+    step = next(s for most, s in ((6, 1), (20, 1.5), (60, 2.5), (180, 4), (1e9, 8)) if d <= most); at = {round(step * (k + .5), 2): "" for k in range(min(90, max(1, int(d / step))))}
+    raw4 = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", px, "-an", "-vf", "fps=4,scale=16:28,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout; n = 448
+    diff = [sum(abs(x - y) for x, y in zip(raw4[k:k + n], raw4[k + n:k + 2 * n])) / n for k in range(0, len(raw4) - 2 * n + 1, n)]
+    def add(peaks, why, most):      # the strongest moments that aren't already on the sheet
+        for v, t in sorted(peaks, reverse=True):
+            if most and all(abs(t - q) > .45 for q in at) and t < d - .1: at[round(t, 2)] = why; most -= 1
+    mid = sorted(diff)[len(diff) // 2] if diff else 0; add([(v, (k + 1.6) / 4) for k, v in enumerate(diff) if v > max(6, 2 * mid)], "moves", max(2, len(at) // 3))
+    if c["audioTracks"] and d > 8:
+        x = array.array("h", subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", c["file"], "-map", "0:a:0", "-ac", "1", "-ar", "4000", "-f", "s16le", "-"], capture_output=True).stdout); e = [math.sqrt(sum(s * s for s in x[k:k + 1000]) / 1000) + 1 for k in range(0, len(x) - 1000, 1000)]
+        if e: m = sorted(e)[len(e) // 2]; add([(v, k / 4 + .1) for k, v in enumerate(e) if v > 4 * m], "loud", max(1, int(d / 20)))
+    c["looks"] = []
+    for t, why in sorted(at.items()):
+        p = f"{work}/frames/{i}_{t:07.2f}.jpg"; run("ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", px, "-frames:v", "1", "-q:v", "3", "-vf", "scale=170:302:force_original_aspect_ratio=decrease,pad=170:302:(ow-iw)/2:(oh-ih)/2", p)
+        if os.path.exists(p): c["looks"].append([t, why, p])
 with ThreadPoolExecutor(5) as e: list(e.map(work_on, C))
 
-F = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 22); W = 8 * 135 + 20
-for s in range(0, len(C), 12):
-    im = Image.new("RGB", (2 * W, 6 * 268), "white"); dr = ImageDraw.Draw(im)
-    for k, c in enumerate(C[s:s + 12]):
-        x, y = k % 2 * W, k // 2 * 268; dr.text((x + 4, y + 2), f"{c['id']}  {c['duration']:.1f}s" + ("  LANDSCAPE" if c["landscape"] and not c["rotate"] else ""), fill="black", font=F)
-        for q in range(8): im.paste(Image.open(f"{work}/frames/{c['id']}_{q}.png"), (x + q * 135, y + 27))
-    im.save(f"{work}/sheets/sheet_{s // 12 + 1:02d}.jpg", quality=88)
+F, G_ = (ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", z) for z in (19, 15)); cells = [(c, k, *q) for c in C for k, q in enumerate(c.get("looks", []))]; COLS, ROWS = 12, 5
+for f in os.listdir(work + "/sheets"): os.remove(f"{work}/sheets/{f}")
+for s in range(0, len(cells), COLS * ROWS):
+    part = cells[s:s + COLS * ROWS]; im = Image.new("RGB", (COLS * 174, -(-len(part) // COLS) * 330), "white"); dr = ImageDraw.Draw(im)
+    for n, (c, k, t, why, p) in enumerate(part):
+        x, y = n % COLS * 174, n // COLS * 330; im.paste(Image.open(p), (x + 2, y + 26))
+        if k == 0: dr.rectangle((x + 2, y + 2, x + 172, y + 25), fill="#1f6f5f"); dr.text((x + 6, y + 4), f"{c['id'][-11:]}  {c['duration']:.0f}s" + ("  SIDEWAYS?" if c["landscape"] and not c["rotate"] else ""), fill="white", font=F)
+        dr.rectangle((x + 2, y + 26, x + 48 + 8 * len(why), y + 43), fill="black"); dr.text((x + 5, y + 27), f"{t:.1f} {why}", fill="white" if not why else "#ffd27a", font=G_)
+    im.save(f"{work}/sheets/sheet_{s // (COLS * ROWS) + 1:02d}.jpg", quality=86)
+for c in C: c["looks"] = [q[:2] for q in c.get("looks", [])]
 
 # ---- joined audio: loud and quiet clips apart, short groups, because long quiet files come back blank or garbled
 G = []; heard = [c for c in C if c["audioTracks"]]
@@ -99,6 +124,9 @@ L = [f"# Intake: {len(C)} clips, {sum(c['duration'] for c in C) / 60:.1f} min", 
 L += ["## Missing footage"] + ([f"- After {g['after']}, before {g['before']}: {g['files']} file number(s)" + (f", {g['seconds']:.1f} s recorded" if g["seconds"] else "") for g in gaps] or ["- None found"])
 if not recrun: L.append("- Timecode did not run clip to clip, so only file numbers were checked.")
 ls = [c["id"] for c in C if c["landscape"] and not c["rotate"]]; mt = [c["id"] for c in C if c["audioTracks"] > 1]; no = [c["id"] for c in C if not c["audioTracks"]]
-L += ["", "## Check by eye", f"- Landscape, maybe just a missing rotation flag: {', '.join(ls) or 'none'}", f"- More than one audio track: {', '.join(mt) or 'none'}", f"- No audio track: {', '.join(no) or 'none'}", f"- Frame rates: {sorted({c['fps'] for c in C})}. Colour: {sorted({str(c['transfer']) for c in C})}"]
+L += ["", "## Check by eye", f"- Landscape, maybe just a missing rotation flag: {', '.join(ls) or 'none'}", f"- More than one audio track: {', '.join(mt) or 'none'}", f"- No audio track: {', '.join(no) or 'none'}", f"- Nearly silent, so no use for real sound: {', '.join(c['id'] for c in C if c['meanDb'] is not None and c['meanDb'] < -55) or 'none'}", f"- Frame rates: {sorted({c['fps'] for c in V})}. Colour: {sorted({str(c['transfer']) for c in V})}"]
 L += ["", f"## Next: transcribe all {len(heard)} clips with sound", "Run whisper_transcribe.py on this folder, then transcripts.py."]
+old = dict(re.findall(r"^- \*\*(.+?)\*\* \([^)]*\): ?(.*)$", open(work + "/shotlog.md").read(), re.M)) if os.path.exists(work + "/shotlog.md") else {}
+open(work + "/shotlog.md", "w").write("# Shot log\n\nFill in every line from the sheets: what happens, the best moment (second), what could be done with it, anything written in the picture. An accident or a look can be the best moment.\n\n" + "\n".join(f"- **{c['id']}** ({c['duration']:.1f} s{', sound only' if c.get('audioOnly') else ''}): {old.get(c['id'], '')}" for c in C) + "\n")
+L += [f"Look at every sheet ({len(cells)} moments on {-(-len(cells) // (COLS * ROWS))} sheets) and fill in shotlog.md."] + ([f"Sound files: {', '.join(c['id'] for c in C if c.get('audioOnly'))}"] if any(c.get("audioOnly") for c in C) else [])
 open(work + "/intake.md", "w").write("\n".join(L) + "\n"); print("\n".join(L))

@@ -2,7 +2,9 @@
 
 A Claude Code skill that turns raw footage into a finished vertical reel with the Instagram Edits app: cut, creative direction, storyboard, captions, graphics, sound, review page and export.
 
-Before the storyboard it writes three concepts and builds two short openings, with people cut out of the footage, so you choose a direction by watching it.
+Three kinds of reel, each with its own pace, sound and checks: an **ad**, someone **talking**, or a personal **story**.
+
+The words are locked first, then the idea: three concepts and two short openings, so you choose a direction by watching it. The cut is built for that idea. Before you see anything, scripts check that every clip was looked at, every selling point is made, every spoken line is clear in both ears and no stray voice is left in.
 
 ## Install on a computer
 

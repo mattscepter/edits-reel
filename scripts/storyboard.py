@@ -7,11 +7,14 @@ Review of the edited draft, same page, before the final export:
 No cut yet, or no footage or ffmpeg here: same page, played on a clock with a picture or placeholder per scene:
        storyboard.py --plan <storyboard.json> <out.html>
   Scenes then take "secs" (default: from the length of "say") and "image" (a .jpg/.png of the clip) instead of "shots".
-cut.json is the locked cut (see coverage.py). Add "lut": "<file.cube>" to a shot to show corrected colour.
+cut.json is the locked cut, with its voice layer, speeds and holds (see coverage.py). Add "lut": "<file.cube>" to a shot to show corrected colour.
 storyboard.json: {"id","title","scenes":[{"shots":2, "k", "desc", ...}]}
   shots      how many shots of the cut this scene covers, in order (default 1)
   k          footage face label quote chart list broll headline punch number post notes phone screenshot text split
   desc       one plain sentence: what the viewer sees
+  why        what this scene does for the viewer. "Looks good" is not a reason. Not shown on the page
+  hear       what carries it: voice, natural, music, effect or silence. Not shown on the page
+             Leaving out text, sound and transition is a real choice: a held shot with its own sound can be the strongest scene
   say        the spoken line, in the spelling captions will use. Leave out when nobody speaks
   text       words on screen (*word* = accent, \\n = new line, " · " between list items); textLow: true puts them low
   on         the word the text appears on (must be in "say")
@@ -50,10 +53,13 @@ heard = json.load(open(work + "/words.json")) if work and os.path.exists(work + 
 KINDS = "footage face label quote chart list broll headline punch number post notes phone screenshot text split".split(); bad = []
 SOUNDS = "none movement arrival build-up text tick emphasis ambience".split()
 CUTS = "none dissolve fade blur zoom_in zoom_out zoom_in_out quick_pan slide_left slide_up wipe_left wipe_timeline light_wipe fade_flicker shake".split(); FPS = 30
+cutd = {} if A.plan else load(cutf, NOCUT); voice = cutd.get("voice", []); natural = cutd.get("natural", []); layered = bool(voice or natural or any("own" in s for s in shots)); long = lambda s: (s["out"] - s["in"]) / s.get("speed", 1) + s.get("hold", 0); HEAR = "voice natural music effect silence".split()
+if voice: spoken = [dict(s=v["at"] + (w["s"] - v["in"]) / v.get("speed", 1)) for v in voice for w in heard.get(v["clip"], []) if v["in"] - .05 <= w["s"] < v["out"]]
 t = 0
 for s in shots:      # whole frames, so the page and the video agree
-    s["f"] = round((t + s["out"] - s["in"]) * FPS) - round(t * FPS); s["start"] = round(t * FPS) / FPS; t += s["out"] - s["in"]
+    s["f"] = round((t + long(s)) * FPS) - round(t * FPS); s["start"] = round(t * FPS) / FPS; t += long(s)
 total = sum(s["f"] for s in shots) / FPS; beats = []; k = i = 0
+whole = voice and sum(len(x.get('say', '').split()) for x in D['scenes']) == len(spoken)      # every word matches one heard, so scenes may split a line anywhere
 for n, x in enumerate(D["scenes"], 1):
     own = shots[k:k + x.get("shots", 1)]; k += x.get("shots", 1)
     if len(own) != x.get("shots", 1): bad.append(f"scene {n}: runs past the end of the cut"); break
@@ -62,9 +68,11 @@ for n, x in enumerate(D["scenes"], 1):
     if not x.get("desc", "").strip(): bad.append(f"scene {n}: needs desc")
     for key, ok in (("sound", SOUNDS), ("transition", CUTS)):
         if x.get(key, "none") not in ok and not str(x[key]).startswith("other:"): bad.append(f"scene {n}: unknown {key} {x[key]}. Use one of {' '.join(ok)}, or other:your words")
+    if not A.review and (len(x.get("why", "").split()) < 3 or x.get("hear") not in HEAR): bad.append(f"scene {n}: needs why (what it does for the viewer) and hear ({' '.join(HEAR)})")
     say = x.get("say", "").split()
-    real = [s["start"] + w["s"] - s["in"] for s in own for w in heard.get(s["clip"], []) if s["in"] - .1 <= w["s"] < s["out"]]
-    if say and len(real) == len(say): times = real
+    real = [w["s"] for w in spoken if a - .05 <= w["s"] < e - .05] if voice else [s["start"] + (w["s"] - s["in"]) / s.get("speed", 1) for s in own for w in heard.get(s["clip"], []) if s["in"] - .1 <= w["s"] < s["out"]]
+    if say and whole: times = [w['s'] for w in spoken[i:i + len(say)]]
+    elif say and len(real) == len(say): times = real
     else:      # different spelling or word count: spread the line over the scene
         size = [len(w) + 2 for w in say]; times = [a + .1 + (e - a - .3) * sum(size[:q]) / sum(size) for q in range(len(say))]
         if say and not A.plan: print(f"scene {n}: heard {len(real)} words, line has {len(say)}; caption times are estimated")
@@ -112,11 +120,17 @@ else:
   with tempfile.TemporaryDirectory() as tmp:
       inp, f = [], []
       for q, s in enumerate(shots):
-          c = C[s["clip"]]; d = s["f"] / FPS; inp += ["-ss", f"{s['in']:.3f}", "-t", f"{d + .2:.3f}", "-i", c["proxy"]]
+          c = C[s["clip"]]; d = s["f"] / FPS; k = s.get("speed", 1); hold = s.get("hold", 0); inp += ["-ss", f"{s['in']:.3f}", "-t", f"{(d - hold) * k + (0 if hold else .2):.3f}", "-i", c["proxy"]]
           lut = "lut3d=file='%s'," % os.path.expanduser(s["lut"]) if s.get("lut") else ""
-          f.append(f"[{q}:v]{lut}scale=540:960:force_original_aspect_ratio=increase,crop=540:960,setsar=1,fps={FPS},tpad=stop_mode=clone:stop_duration=1,trim=end_frame={s['f']},setpts=PTS-STARTPTS[v{q}]")
-          f.append((f"[{q}:a]aresample=48000,aformat=channel_layouts=mono,apad," if c.get("audioTracks", 1) else "anullsrc=r=48000:cl=mono,") + f"atrim=end={d:.5f},asetpts=PTS-STARTPTS[a{q}]")
-      f.append("".join(f"[v{q}][a{q}]" for q in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=1[v][m];[m]volume=9dB,alimiter=limit=0.8:level=disabled[a]")
+          f.append(f"[{q}:v]{lut}scale=540:960:force_original_aspect_ratio=increase,crop=540:960,setsar=1,setpts=(PTS-STARTPTS)/{k},fps={FPS},tpad=stop_mode=clone:stop_duration={hold + 1},trim=end_frame={s['f']},setpts=PTS-STARTPTS[v{q}]")
+          f.append((f"[{q}:a]aresample=48000,aformat=channel_layouts=mono,atempo={k},volume={s.get('own', 0) if layered else 1},apad," if c.get("audioTracks", 1) else "anullsrc=r=48000:cl=mono,") + f"atrim=end={d:.5f},asetpts=PTS-STARTPTS[a{q}]")
+      f.append("".join(f"[v{q}][a{q}]" for q in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=1[v][m0]")
+      for q, v in enumerate(voice):      # the voice layer, over whatever is on screen
+        inp += ["-ss", f"{v['in']:.3f}", "-t", f"{v['out'] - v['in']:.3f}", "-i", f"{work}/audio/{v['clip']}.wav"]; f.append(f"[{len(shots) + q}:a]aresample=48000,aformat=channel_layouts=mono,volume=-6dB,atempo={v.get('speed', 1)},adelay={round(v['at'] * 1000)}:all=1[v_{q}]")
+      for q, v in enumerate(natural, len(voice)):
+        inp += ["-ss", f"{v['in']:.3f}", "-t", f"{v['out'] - v['in']:.3f}", "-i", C[v["clip"]].get("proxy") or C[v["clip"]]["file"]]; f.append(f"[{len(shots) + q}:a]aresample=48000,aformat=channel_layouts=mono,volume={v.get('level', 1)},adelay={round(v['at'] * 1000)}:all=1[v_{q}]")
+      loud = max([C[s["clip"]].get("peakDb") or -60 for s in shots + natural if s.get("own") or "at" in s] or [-60]); lift = 3 if voice else 9 if not layered else round(max(0, min(24, -4 - loud)), 1)      # only natural sound: lift it all by the same amount
+      n_ = len(voice) + len(natural); f.append("[m0]" + "".join(f"[v_{q}]" for q in range(n_)) + f"amix={n_ + 1}:normalize=0:duration=first[m];[m]volume={lift}dB,alimiter=limit=0.8:level=disabled[a]")
       mp4 = tmp + "/cut.mp4"
       if A.review:      # text has to be readable, so a larger picture, with the bit rate set by what fits in one page
           rate = min(1700, int(7 * 8000 / total) - 110)

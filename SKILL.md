@@ -7,9 +7,11 @@ description: End-to-end workflow for turning raw footage into a finished vertica
 
 Raw footage in, approved reel out. The user approves each stage before the next one starts:
 
-**Intake → Research → Cut → Direction → Storyboard → Colour, text and captions → Sound → Draft → Review page → Final export**
+**Intake → Research → Script → Idea and openings → Cut → Storyboard → Colour, text and captions → Sound → Draft → Review page → Final export**
 
-Cuts first, then the creative direction, then the storyboard, then everything else. A later stage is expensive to redo when an earlier one changes, because captions, graphics and sounds all hang off the cut.
+The idea comes before the cut, because it decides which shots matter. A reel about discipline and a reel about friendship need different footage from the same run. (On the reel this was learned from, the cut was locked first, and had to be redone around the idea.) What gets locked early is the **words**: the script and the voice. Pictures stay open until the cut is approved, and after that captions, graphics and sounds hang off it, so changing it gets expensive.
+
+First decide with the user what kind of reel this is: **ad, talking or story**. Read `references/kinds.md` before anything else. It changes the length, the pace, the sound and what counts as good.
 
 ## Three rules above the rest
 
@@ -19,7 +21,7 @@ Transcribe **every** clip that has sound and look at **every** clip, including o
 - three good clips were rejected as "sideways" when they only needed rotating
 - a selling point printed on every label was never mentioned
 
-So the cut is not ready to show until `coverage.py` passes: every clip is either used or skipped with a reason.
+So the cut is not ready to show until `coverage.py` passes: every clip looked at and noted, then used or skipped with a real reason, and every selling point made.
 
 ### 2. When in doubt, ask
 The user would rather answer a question than find a wrong guess in the draft. Ask when the answer changes what the viewer sees or hears and the footage or brief doesn't settle it:
@@ -37,7 +39,7 @@ Both pages are made by `scripts/storyboard.py` from the template in `assets/stor
 
 - You write `storyboard.json`; the script writes the HTML. Never write, retype, shorten or restyle that HTML.
 - If the script stops, do what its message says and run it again. If you can't get it to run, tell the user what is missing and wait.
-- If there is no cut yet, or no footage or ffmpeg here, use `--plan` (section 5). It is the same page.
+- If there is no cut yet, or no footage or ffmpeg here, use `--plan` (section 6). It is the same page.
 - If this skill's `scripts/` or `assets/storyboard/` folder is missing, the skill was only partly installed. Say so and ask for the full `.skill` file.
 - To change the design itself, because the user asked, edit the files in `assets/storyboard/`, so every later reel gets it.
 
@@ -53,6 +55,7 @@ Then check that the Edits tools are in this session (`mcp__edits__*`, through To
 |---|---|
 | Project folder (what the user opens) | `~/Reels/reel-<name>/` |
 | Working media | `~/Movies/reel-<name>/`, because Edits can only import from `~/Movies` |
+| Brand files, one per client | `~/Reels/brands/<client>.json`, from `assets/brand.example.json` |
 | Graphics engine | `~/Reels/graphics-engine/` (first time: copied from this skill's `assets/graphics-engine/`, see setup) |
 | Scripts | `scripts/` in this skill's own folder. Run them by full path |
 
@@ -69,8 +72,8 @@ Zips: unpack into the working folder, then check file count and sizes against th
    ```bash
    python3 scripts/intake.py <raw folder> ~/Movies/reel-<name>
    ```
-   Run it in the background: 78 clips (14 GB of 4K) took under six minutes. It probes every file, finds gaps in file numbers and timecode, makes small copies and picture sheets, and prepares short audio files.
-3. **Look at every picture sheet** in `sheets/`. For clips marked LANDSCAPE, check whether text and people are sideways. If so, re-run with `--rotate 4115=ccw`. Don't discard them.
+   Run it in the background: 78 clips (14 GB of 4K) took under six minutes. It probes every file, finds gaps in file numbers and timecode, makes small copies and picture sheets, and prepares short audio files. Put voiceovers and songs in the raw folder too: they are taken in and transcribed like clips. Safe to run again when files are added or replaced.
+3. **Look at every picture sheet** in `sheets/` and fill in `shotlog.md` as you go: what happens, the best second, how it could be used, anything written in the picture. Each picture shows its second; "moves" and "loud" mark moments where something changed. For a long clip, look closer where it matters: `ffmpeg -ss <t> -t 4 ... fps=6`. For clips marked SIDEWAYS?, check whether text and people really are. If so, re-run with `--rotate 4115=ccw`. Don't discard them.
 4. **Transcribe every clip on this Mac with Whisper.** Nothing is uploaded. Run it in the background, about three minutes for 78 clips:
    ```bash
    python3 scripts/whisper_transcribe.py ~/Movies/reel-<name> --lang hi
@@ -83,10 +86,8 @@ Zips: unpack into the working folder, then check file count and sizes against th
    ```
    When the passes disagree, or a word is clear but makes no sense, put the likelier one in `say` and ask on that scene. The second pass recovers broken takes and spells Hinglish in Latin letters. It can lean towards the hint, so the first pass decides which words were said. Whisper makes words up in near-silent clips; the script flags those. If a clip matters and both passes are unclear, ask the user what is said. Don't send it to Edits to transcribe without asking: that uploads it.
 5. **Read `transcript.md` in full.** Separate script lines from crew talk. Mark every take of each line.
-6. **Compare with the brief.** Which points were said, which were only shown, which exist nowhere? Read the packaging, signs and labels in frame as well: they often carry a selling point nobody said aloud.
-7. **Tell the user what came in**, before cutting: clips received, files missing and where they fall, lines found, points with no footage, and your questions. If missing files may hold spoken lines, ask whether to wait.
-
-8. **Ask for the whole script, every time:** "Is there a voiceover, a written script or a finished edit I should see?" Then list the selling points and mark which ones the footage actually says. One reel was finished, approved and wrong: 14 voiceover lines had never been sent, and with them pure veg, free cutlery and delivery across the city. The files marked missing at intake were the clue. If the user can't find the recording but has an edit with it, `scripts/voice_only.swift` lifts the voice out on this Mac.
+6. **Compare with the brief.** Which points were said, which were only shown, which exist nowhere? Read signs, labels and packaging in frame as well. In an ad they often carry a selling point nobody said aloud; in a story, a place or a name.
+7. **Tell the user what came in:** clips received, files missing and where they fall, lines found, points with no footage, and your questions. If missing files may hold spoken lines, ask whether to wait.
 
 **If the user shares someone else's edit of the same footage**, treat it as the best lesson available. Break it down before defending your own: every line, every shot matched to its clip, every graphic and what it tells the viewer. Say plainly what it does better. Then take its lessons, not its design.
 
@@ -102,39 +103,53 @@ Find out what already works for this audience, and what every video like it look
 
 If the user is in a hurry, study three and say so. Skip it only if they ask.
 
-## 3. Cut
+## 3. Script
 
-- Take the structure, length and pace from `research.md`, not from habit.
-- Order: hook in the first 3 seconds (best shot or strongest line), problem, brand, how it works, proof, offer, one call to action. Adapt to the footage rather than forcing it.
-- Aim for 25 to 40 seconds unless the material earns more.
-- Choose the best take of each line by delivery, framing and clean sound. Never cut inside a word: start from the times in `words.json`, check both edges of every line against the sound (`silencedetect`, or the level every 30 ms) because about 1 word in 25 is timed wrong, and leave a little air.
-- **Give every clip in "Worth a look" a second chance** once the script is final. A shot with no place in the first cut is often the right picture for a voiceover line.
-- **Don't reuse people.** The same guests in four scenes makes a party look like two people.
-- Show range. If there are ten dishes or five guests, don't show three and two. Fast cuts can carry it.
-- Write `cut.json` with every shot, and every skipped clip with an honest reason, then:
-   ```bash
-   python3 scripts/coverage.py ~/Movies/reel-<name> cut.json cut.md
-   ```
-- Build it in Edits from the full-quality files, export a small rough cut, and check a frame from every shot.
-- **Show the user** the rough cut together with a short "what I left out and why". List clips in the "Worth a look" group first, since those are the ones they may want back.
+Lock the words before anything is built on them.
 
-**Stop for approval.** Then read the timeline back from Edits, because the user may have edited it by hand, and lock those times.
+1. **Ask for the whole script, every time:** "Is there a voiceover, a written script or a finished edit I should see?" One reel was finished, approved and wrong: 14 voiceover lines had never been sent, and with them pure veg, free cutlery and delivery across the city. The files marked missing at intake were the clue. If the user can't find the recording but has an edit with it, `scripts/voice_only.swift` lifts the voice out on this Mac.
+2. Write `script.md`: every line in order, who says it, which clip or voiceover file and which seconds, best take first. Choose takes by delivery, framing and clean sound. For a **story**, this is the few things really said, and the sounds that matter.
+3. For an **ad**, list the selling points from the brief, the packaging, the script and research. Mark each: said, shown, or nowhere. Points that are nowhere are a question for the client now.
+4. For a **story**, there may be no lines at all. Then the script is the order of moments and sounds, and the questions are about people: who is this, have they agreed, what was it like?
+5. Write a line only if the user agrees, and mark it as yours.
 
-## 4. Direction
+**Stop:** kind of reel, the script, the points, the missing facts. One message, with your suggested answers.
 
-Correct isn't the same as good. This stage decides the one idea the reel is built on, so it doesn't come out as plain text over footage. Read `references/direction.md` in full, then:
+## 4. Idea and openings
 
-1. Write down what only this footage offers, and the most predictable version of the reel: that is "everyone looks like" in `research.md`.
-2. Write three concepts that differ in idea, not in decoration. Show them in a few lines each.
-3. Build **two short openings** (8 to 13 s, with sound) with the scene engine: people and objects cut out, words that live inside the picture, cuts on the beat. Effects and when to avoid each: `references/effects.md`.
-4. `check_render.py` must pass on both. Then a critic who doesn't know who made what compares them: `references/critic.md`.
-5. Send both and ask which, and why.
+Correct isn't the same as good. This stage decides the one idea the reel is built on. Read `references/direction.md` in full, then:
 
-**Stop for the pick.** Record it with the reason in `~/.config/edits-reel/taste.md`, and read that file at the start of every direction stage.
+1. Write down what only this footage offers (from the shot log), and the most predictable version: that is "everyone looks like" in `research.md`.
+2. Write three concepts that differ in idea, not in decoration. Each says which shots it would use, what it leaves out, and what it sounds like. Run `python3 scripts/look.py check <scenes.json>` once there is something to compare with recent reels.
+3. **Choose the music with the idea,** because the cut and the openings are built on it. Use what the user gave or has cleared. If there is none, ask; don't start cutting to a track that may not be allowed. A story may need no music.
+4. Build **two short openings** (8 to 13 s, with sound), each from its own shots. For a **story**, an opening can be one held shot with its real sound; use the scene engine only where the idea needs it. Effects and when to avoid each: `references/effects.md`.
+5. `check_render.py` must pass on both. Then a critic who doesn't know who made what compares them: `references/critic.md`.
+6. Send both and ask which, and why.
+
+**Stop for the pick.** Record it with the reason in `~/.config/edits-reel/taste.md`, and read that file at the start of every idea stage.
 
 Skip the openings only if the user asks for something plain or quick. Still write the three concepts and say which you're using.
 
-## 5. Storyboard
+## 5. Cut
+
+- Built for the picked idea, on the locked script, to the chosen music. Length and pace from `kinds.md` and `research.md`, not from habit.
+- **The voice is its own layer.** A line can run over any picture: show what is being said, not only the person saying it. In `cut.json`, `voice` holds every line with its place in the reel and `shots` holds the pictures (format at the top of `scripts/coverage.py`). Lines said on camera are in both, in step. Set `own` where a shot's own sound should be heard.
+- **Read the shot log again with the script beside it.** A shot with no place in one idea is often the right picture for a line.
+- Never cut inside a word: start from the times in `words.json`, check both edges of every line against the sound (`silencedetect`, or the level every 30 ms) because about 1 word in 25 is timed wrong, and leave a little air.
+- **Don't reuse people.** The same guests in four scenes makes a party look like two people. If there are ten dishes, don't show three.
+- A long shot with something happening in it may stay long. Use `hold` for a planned still moment.
+- Write every skipped clip with an honest reason, then:
+   ```bash
+   python3 scripts/coverage.py ~/Movies/reel-<name> cut.json cut.md --sound sound.json
+   ```
+  It fails on unread clips, missing points, overlapping lines, and mouth and sound out of step. It also writes the voice and natural sound for `assemble.py` and `check_render.py`, so nobody types those times twice.
+- No Edits here, or just a quick look? `python3 scripts/picture.py <work> cut.json rough.mp4`, then `assemble.py`.
+- Build it in Edits from the full-quality files, export a small rough cut, and check a frame from every shot.
+- **Show the user** the rough cut together with a short "what I left out and why". List clips in the "Worth a look" group first, since those are the ones they may want back.
+
+**Stop for approval.** Then read the timeline back from Edits, because the user may have edited it by hand. Update `cut.json` to match, speeds included, and lock those times.
+
+## 6. Storyboard
 
 The cut is locked by now, so the storyboard **plays it**: click a scene to watch it, play the whole reel, or drag along the timeline. The planned text and captions show over the picture.
 
@@ -144,7 +159,8 @@ Keep this layout: scene list, player, fields, timeline. It was settled through s
 2. Write `storyboard.json` (format at the top of `scripts/storyboard.py`). For each scene:
    - `desc`: one plain sentence on what the viewer sees. No editing terms.
    - `say`: the spoken line, spelled as the captions will be.
-   - `text`, `sound`, `transition`: your plan for them.
+   - `text`, `sound`, `transition`: your plan for them. None is a full answer.
+   - `why` and `hear`: what the scene does for the viewer, and what carries it (voice, natural, music, effect or silence). The script stops without them. They aren't shown on the page. If you can't write a why, cut the scene.
    - `question`: only for a real doubt, with suggested answers. They can always type their own.
 3. Build it, then check it at phone and desktop width: play a scene, play all, drag the timeline.
    ```bash
@@ -161,25 +177,26 @@ Keep this layout: scene list, player, fields, timeline. It was settled through s
 
 **Stop for approval.** Apply every note, update the page, and say what changed.
 
-## 6. Colour, text and captions
+## 7. Colour, text and captions
 
 Details, settings and known traps: `references/edits.md`. Look and taste: `references/style.md`. Read both before this stage.
 
 - **Colour:** group shots by lighting, one correction per group. Keep skin and food natural. Show before and after on real frames.
 - **Styled scenes:** in the picked concept, from the scene engine (`references/direction.md`, section 6). Follow its rules everywhere, including plain shots.
 - **On-screen text:** built in the graphics engine as transparent clips, tied to a word or a cut.
-- **Captions:** generated in Edits from the locked cut, then checked word by word against `transcript.md`, both passes. Making them uploads the reel's audio (see Limits). Where the caption and the transcript differ, look at the sound; if that doesn't settle it, ask. Never drop or change a spoken word while tidying. Avenir Next Bold, size 72.
+- **Captions:** generated in Edits from the locked cut, then checked word by word against `transcript.md`, both passes. Making them uploads the reel's audio (see Limits). Where the caption and the transcript differ, look at the sound; if that doesn't settle it, ask. Never drop or change a spoken word while tidying. The look comes from the brand file.
 - Check every on-screen name and number against the footage and have the user confirm it.
 - Look at a frame of every graphic over its shot: nothing over faces, food or captions.
 
-## 7. Sound
+## 8. Sound
 
 - Even out the voice first, so every line sits at a similar level.
 - **Effects:** write `sfx.json` and run `scripts/sfx.py <sfx.json> ~/Movies/reel-<name>/sfx_track.wav`. Every sound marks something visible. Offer different kinds of sound to suit the reel rather than the same few each time.
-- **Music:** upbeat and clearly audible, dipping under the voice. For a business, use royalty-free tracks and confirm the licence with the user.
-- **Ending:** hold the last shot and fade the music for about 2.4 seconds. Reels that stop dead feel broken.
+- **Music:** the track chosen with the idea, clearly audible, dipping just before each line. For a business, confirm the licence with the user.
+- **Natural sound** (`own` in cut.json): keep it where it tells the viewer something. In a story it leads.
+- **Ending:** let it land. Usually the last shot holds and the music fades over about 2 seconds.
 
-## 8. Draft and check
+## 9. Draft and check
 
 Export the draft from Edits, then:
 ```bash
@@ -187,13 +204,13 @@ python3 scripts/finish.py <export.mp4> ~/Reels/reel-<name>/draft_vN.mp4 <seconds
 ```
 It sets the loudness, checks size, length and peaks, and refuses to overwrite an earlier draft. Then check what loudness can't show:
 ```bash
-python3 scripts/check_render.py draft_vN.mp4 --sound sound.json --lang <language> --like <a reel they like, if you have one>
+python3 scripts/check_render.py draft_vN.mp4 --sound sound.json --cut cut.json --lang <language> --edits --like <a reel they like, if you have one>
 ```
-`sound.json` lists the voice lines with their times (format in `assemble.py`). It listens to the left and right channels separately and compares each with the script, makes a sheet of every cut, and shows how the pace compares.
+`sound.json` comes from `coverage.py --sound`. It hears every line in the left and the right ear, lifts the voice out of the mix to find speech where none belongs, finds frozen, black and odd frames, and makes a sheet of the reel and of every cut. Use `--no-voice` if nobody speaks. "NOT checked" counts as a failure: fix the cause and run it again. Leave out `--edits` for a file made by `assemble.py`.
 
 Then look at frames across the finished file, including each cut and the last second. You can't hear the mix, so say so, and ask the user to listen for voice against music. Run the critic and the fresh viewer from `references/critic.md`, and fix the real faults before the user sees the draft.
 
-## 9. Review page, then final export
+## 10. Review page, then final export
 
 No reel is final until the user has been through the review page. It is the storyboard page again, playing the **edited draft**, with every motion graphic, caption and sound listed under the scene where it starts.
 
@@ -225,16 +242,17 @@ Then make the next draft, list what changed in plain words, and update the revie
 
 **Final export**, only after "approved": if the approval came with changes, make them and show that draft first. Copy the approved draft to `<Name> reel - final.mp4` in the project folder; it is already full quality, so don't encode it again.
 
-Save lasting corrections in `references/style.md` with the date, so the next reel starts from them. Leave out client names: that file is shared. Anything private or about this computer goes in `~/.config/edits-reel/local.md`. Tell the user what you added. If the skill folder is a git repo they can push to, offer to commit and push so their other computers get it too. If it isn't (installed with npx or from a file), an update replaces the whole folder, so put every correction in `~/.config/edits-reel/local.md` instead.
+Save lasting corrections in `references/style.md` with the date, so the next reel starts from them. Leave out client names: that file is shared. Anything private or about this computer goes in `~/.config/edits-reel/local.md`. After approval, note the reel's idea so the next one differs: `python3 scripts/look.py add <scenes.json> "<reel>" "<idea>" --brand <client>`. For a series, add the episode to `series.md`.
+
+Tell the user what you added. If the skill folder is a git repo they can push to, offer to commit and push so their other computers get it too. If it isn't (installed with npx or from a file), an update replaces the whole folder, so put every correction in `~/.config/edits-reel/local.md` instead.
 
 ## What the user sees at each stop
 
 | Stop | They get | You need |
 |---|---|---|
-| Intake | What arrived, what's missing, questions | Answers, or "go ahead" |
-| Research | What everyone says and shows, what nobody does, facts missing from the script, with links | Answers about the missing facts |
+| Script | What arrived and what's missing, the kind of reel, the script and points, what research found, facts to confirm | Answers, or "go ahead" |
+| Openings | Three concepts in a few lines, two short openings with sound | Which one, and why |
 | Cut | Rough cut, plus what was skipped and why | "Cut approved" |
-| Direction | Three concepts, two short openings with sound | Which one, and why |
 | Storyboard | Private page link | "Storyboard approved" or notes |
 | Draft | Review page link, what changed, what you couldn't check | "Approved" or notes |
 

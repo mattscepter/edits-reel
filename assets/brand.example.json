@@ -1,0 +1,37 @@
+{
+ "name": "Client name, exactly as they write it",
+ "colors": {
+  "text": "#FFFFFF",
+  "accent": "#FFCC00",
+  "ink": "#111111",
+  "paper": "#FFFFFF",
+  "bg": "#DDDDDD",
+  "dark": "#333333"
+ },
+ "fonts": {
+  "big": "Futura",
+  "cut": "Futura",
+  "tag": "Georgia",
+  "body": "Avenir Next"
+ },
+ "captionLook": {
+  "look": "plain",
+  "size": 62
+ },
+ "facts": {
+  "phone": "confirmed by the client on <date>",
+  "website": "",
+  "area": "",
+  "price": "",
+  "minimum": ""
+ },
+ "say": [
+  "Words they use for themselves"
+ ],
+ "never": [
+  "Claims we can't make",
+  "Looks they've turned down"
+ ],
+ "music": "What is cleared, and where the licence is",
+ "logo": ""
+}

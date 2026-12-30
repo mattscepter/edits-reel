@@ -5,11 +5,11 @@ import {R, Track, face, fit, torn, tw, useFonts, val} from "./kit";
 /** Full-picture scenes, described in scenes.json. A scene is a stack of layers, back to front. Fields: references/effects.md */
 type L = {type: string; from?: number; to?: number; [k: string]: any};
 type Data = {fps: number; width: number; height: number; duration: number; style: "room" | "paper"; colors: Record<string, string>; fonts?: Record<string, string>; papers?: [string, string][];
-  media: Record<string, {offset: number; fps: number; frames: number}>; captions?: {from: number; to: number; words: [string, number][]}[]; captionY?: number; captionSize?: number; scenes: {from: number; to: number; layers: L[]}[]};
+  media: Record<string, {offset: number; fps: number; frames: number}>; captions?: {from: number; to: number; words: [string, number][]}[]; captionY?: number; captionSize?: number; captionLook?: {look?: "plain" | "strip" | "box"; font?: string; size?: number; y?: number; color?: string}; scenes: {from: number; to: number; layers: L[]}[]};
 const D = getInputProps() as unknown as Data;      // each render gets its own, so several can run at once
-const PAPER = D.style === "paper", INK = "#22100E";
 const col = (c: string | undefined, d: string) => (c ? D.colors[c] ?? c : D.colors[d] ?? d);
-const FONTS: Record<string, string> = {big: "Rozha", cut: "Dela", brand: "Cinzel", tag: "Newsreader", body: "Hanken", ...D.fonts};
+const PAPER = D.style === "paper", INK = col("ink", "#111"), CAP = {look: PAPER ? "strip" : "plain", size: D.captionSize ?? 62, y: D.captionY ?? 1430, ...D.captionLook};      // no colours or fonts of its own: they come from the brand file or scenes.json
+const FONTS: Record<string, string> = {...D.fonts};
 const font = (l: L, d: string) => { const n = l.font ?? d; return FONTS[n] ?? n; };
 const fr = (s: number) => Math.round(s * D.fps);
 const style = (n: string): React.CSSProperties => { const f = face(n); return {fontFamily: `'${f.fontFamily}'`, fontWeight: f.weight, fontStyle: f.italic ? "italic" : "normal"}; };
@@ -56,11 +56,11 @@ WORK.letters = ({l, f, k}) => {
 };
 const Strip: React.FC<{l: L; f: number; k: number; children: React.ReactNode}> = ({l, f, k, children}) => (
   <div style={{position: "absolute", left: l.x ?? 0, right: -(l.x ?? 0), top: l.y, display: "flex", justifyContent: "center", transform: `translateX(${k < 2 ? -260 : k < 4 ? 26 : 0}px) rotate(${(l.rot ?? -3) + R(l.seed + Math.floor(f / 6), -0.5, 0.5)}deg)`, filter: "drop-shadow(0 8px 8px rgba(40,10,0,.4))"}}>
-    <div style={{background: col(l.color, "#F8ECD4"), color: col(l.ink, INK), clipPath: torn(l.seed, 9, 14), padding: "16px 44px 20px", ...style(font(l, "body")), fontWeight: 800, fontSize: l.size ?? 70, lineHeight: 1.1, whiteSpace: "nowrap"}}>{children}</div></div>);
+    <div style={{background: col(l.color, "paper"), color: col(l.ink, INK), clipPath: torn(l.seed, 9, 14), padding: "16px 44px 20px", ...style(font(l, "body")), fontWeight: 800, fontSize: l.size ?? 70, lineHeight: 1.1, whiteSpace: "nowrap"}}>{children}</div></div>);
 /** a torn strip of paper with a short line on it */
 WORK.strip = ({l, f, k}) => <Strip l={{seed: l.text, ...l}} f={f} k={k}>{l.text}</Strip>;
 /** a rubber stamp */
-WORK.stamp = ({l, k}) => <div style={{position: "absolute", left: 90, right: 90, top: l.y, height: 250, transform: `rotate(${l.rot ?? -9}deg) scale(${k < 1 ? 1.7 : k < 3 ? 0.95 : 1})`, background: col(l.color, "#F8ECD4"), clipPath: torn("stamp" + l.text, 6, 12), display: "flex", alignItems: "center", justifyContent: "center"}}>
+WORK.stamp = ({l, k}) => <div style={{position: "absolute", left: 90, right: 90, top: l.y, height: 250, transform: `rotate(${l.rot ?? -9}deg) scale(${k < 1 ? 1.7 : k < 3 ? 0.95 : 1})`, background: col(l.color, "paper"), clipPath: torn("stamp" + l.text, 6, 12), display: "flex", alignItems: "center", justifyContent: "center"}}>
   <div style={{border: `12px solid ${col(l.ink, "accent")}`, borderRadius: 18, padding: "10px 34px 20px", ...style(font(l, "cut")), fontSize: l.size ?? Math.min(150, fit(l.text, font(l, "cut"), 700)), lineHeight: 1, color: col(l.ink, "accent")}}>{l.text}</div></div>;
 /** party flags on a string, one letter each */
 WORK.bunting = ({l, f, k}) => { const n = l.text.length, gap = 984 / n, P = D.papers!, use: number[] = l.papers ?? P.map((_, i) => i), y0 = l.y ?? 100;
@@ -73,7 +73,7 @@ const Tex: React.FC<{o: number}> = ({o}) => <Img src={staticFile("paper.png")} s
 /** coloured card. floor: a second colour from floorY down */
 WORK.card = ({l}) => <AbsoluteFill style={{background: col(l.color, "bg")}}>{l.floor ? <div style={{position: "absolute", left: 0, right: 0, top: l.floorY ?? 930, bottom: -20, background: col(l.floor, "bg"), clipPath: torn("floor", 2, 16)}} /> : null}<Tex o={0.85} /></AbsoluteFill>;
 /** a paper surface in front of someone's legs: a table, a counter, a ground line */
-WORK.table = ({l}) => <div style={{position: "absolute", left: -20, right: -20, top: l.y, bottom: -40, filter: "drop-shadow(0 -8px 10px rgba(40,10,0,.35))"}}><div style={{width: "100%", height: "100%", background: col(l.color, "#FFFAF0"), clipPath: torn("cloth", 3, 20)}} /></div>;
+WORK.table = ({l}) => <div style={{position: "absolute", left: -20, right: -20, top: l.y, bottom: -40, filter: "drop-shadow(0 -8px 10px rgba(40,10,0,.35))"}}><div style={{width: "100%", height: "100%", background: col(l.color, "paper"), clipPath: torn("cloth", 3, 20)}} /></div>;
 WORK.balloons = ({l, t, f}) => { const q = Math.floor(f / 3) * 3; return <>{(l.items as [number, number, number, string][]).map(([x, y, r, c], i) => { const s = "b" + i + (l.seed ?? "");
   return <svg key={i} width={r * 2.4} height={r * 5} viewBox="0 0 240 500" style={{position: "absolute", left: x + Math.sin(q / 14 + R(s, 0, 6)) * 9, top: y - (t - l.from!) * (l.rise ?? 150) * (0.8 + R(s + "v", 0, 0.4)), transform: `rotate(${Math.sin(q / 17 + R(s, 0, 6)) * 4}deg)`, filter: "drop-shadow(0 8px 8px rgba(40,10,0,.35))"}}><path d="M120 236 Q100 330 128 400 T118 500" stroke={INK} strokeWidth={3} fill="none" opacity={0.6} /><path d="M120 10C190 10 218 66 212 118C206 176 160 224 126 232L138 252H102L114 232C80 224 34 176 28 118C22 66 50 10 120 10Z" fill={col(c, c)} /><path d="M66 60Q80 36 104 32" stroke="#fff" strokeWidth={10} strokeLinecap="round" fill="none" opacity={0.55} /></svg>; })}</>; };
 /** any flat shape cut from paper, as SVG path data: a skyline, a leaf, a road, a logo outline the client owns */
@@ -87,7 +87,7 @@ WORK.burst = ({l, k}) => k > 7 ? null : <svg width={1080} height={1920} style={{
 WORK.tear = ({l, t, f}) => { const len = l.over ?? 0.47, q = Math.floor(f / 2) * 2 / D.fps, r = tw(q, l.from!, l.from! + len, 8, 135, "in"), cxp = l.cx ?? 50, cy = l.cy ?? 60;
   const pts = (m: number) => `polygon(${[...Array(26)].map((_, i) => { const a = (i / 26) * 6.283, rr = r * m * (1 + R("h" + (l.seed ?? "") + i, -0.13, 0.13)); return `${cxp + Math.cos(a) * rr}% ${cy + Math.sin(a) * rr * 0.6}%`; }).join(",")})`;
   const Clip = WORK.clip, open = r > 130;
-  return <><AbsoluteFill style={{background: col(l.rim, "#F8ECD4"), clipPath: open ? undefined : pts(1.12)}} /><AbsoluteFill style={{clipPath: open ? undefined : pts(1)}}><Clip l={{from: l.from, to: l.to, step: 1, ...l.inside}} t={t} f={f} k={0} /></AbsoluteFill></>; };
+  return <><AbsoluteFill style={{background: col(l.rim, "paper"), clipPath: open ? undefined : pts(1.12)}} /><AbsoluteFill style={{clipPath: open ? undefined : pts(1)}}><Clip l={{from: l.from, to: l.to, step: 1, ...l.inside}} t={t} f={f} k={0} /></AbsoluteFill></>; };
 /** footage (or any layers) seen through a shape. shape: torn | box | circle | an SVG path in the window's own pixels. The layers inside keep their full-frame positions. */
 WORK.window = ({l, t, f}) => { const {w, h, shape = "torn", seed = "w", rim} = l, x = val(l.x, t, 0), y = val(l.y, t, 0), m = rim ? l.rimSize ?? 16 : 0;
   const cut = (g: number) => shape === "circle" ? `ellipse(${w / 2 + g}px ${h / 2 + g}px at 50% 50%)` : shape === "box" ? undefined : shape === "torn" ? torn(seed, l.rough ?? 6, 7) : `path('${shape}')`;
@@ -102,9 +102,10 @@ const Stack: React.FC<{layers: L[]; from: number; to: number; t: number; f: numb
   if (f < fr(l.from) || f >= fr(l.to)) return null;
   return <div key={i} style={{position: "absolute", inset: 0, zIndex: 0, isolation: l.onSurface ? undefined : "isolate"} as any}><W l={l} t={t} f={f} k={f - fr(l.from)} /></div>; })}</>;
 const Captions: React.FC<{f: number}> = ({f}) => {
-  const c = D.captions?.find((x) => f >= fr(x.from) && f < fr(x.to)); if (!c) return null; const y = D.captionY ?? 1478, said = (i: number) => f >= fr(c.words[i]?.[1] ?? 999) - 1;
-  if (PAPER) return <Strip l={{type: "strip", y: y - 12, rot: -1.2, seed: "cap" + c.from, size: (D.captionSize ?? 62) - 6}} f={f} k={c.from <= 0 ? 99 : f - fr(c.from)}>{c.words.map(([w], i) => <span key={i} style={{marginRight: i < c.words.length - 1 ? 14 : 0, color: said(i) ? (said(i + 1) ? INK : col("accent", "#D23A2C")) : "#8a765f"}}>{w}</span>)}</Strip>;
-  return <div style={{position: "absolute", left: 90, right: 90, top: y, textAlign: "center", ...style(FONTS.body), fontSize: D.captionSize ?? 62, lineHeight: 1.15, wordSpacing: "0.04em", textWrap: "balance" as any, textShadow: "0 2px 4px rgba(0,0,0,.6), 0 4px 26px rgba(0,0,0,.6)"}}>{c.words.map(([w], i) => <span key={i} style={{color: said(i) ? "#fff" : "rgba(255,255,255,.78)"}}>{w}{i < c.words.length - 1 ? " " : ""}</span>)}</div>;
+  const c = D.captions?.find((x) => f >= fr(x.from) && f < fr(x.to)); if (!c) return null; const y = CAP.y, said = (i: number) => f >= fr(c.words[i]?.[1] ?? 999) - 1;
+  if (CAP.look === "box") return <div style={{position: "absolute", left: 90, right: 90, top: y, textAlign: "center"}}><span style={{...style(FONTS[CAP.font ?? "body"] ?? CAP.font!), display: "inline-block", background: col("ink", "#111"), padding: "10px 26px 14px", borderRadius: 14, fontSize: CAP.size, lineHeight: 1.15}}>{c.words.map(([w], i) => <span key={i} style={{color: said(i) && !said(i + 1) ? col("accent", "#fff") : col(CAP.color, "text")}}>{w}{i < c.words.length - 1 ? " " : ""}</span>)}</span></div>;
+  if (CAP.look === "strip") return <Strip l={{type: "strip", y: y - 12, rot: -1.2, seed: "cap" + c.from, size: CAP.size - 6}} f={f} k={c.from <= 0 ? 99 : f - fr(c.from)}>{c.words.map(([w], i) => <span key={i} style={{marginRight: i < c.words.length - 1 ? 14 : 0, color: said(i) ? (said(i + 1) ? INK : col("accent", INK)) : "#8a765f"}}>{w}</span>)}</Strip>;
+  return <div style={{position: "absolute", left: 90, right: 90, top: y, textAlign: "center", ...style(FONTS[CAP.font ?? "body"] ?? CAP.font!), fontSize: CAP.size, lineHeight: 1.15, wordSpacing: "0.04em", textWrap: "balance" as any, textShadow: "0 2px 4px rgba(0,0,0,.6), 0 4px 26px rgba(0,0,0,.6)"}}>{c.words.map(([w], i) => <span key={i} style={{color: said(i) ? col(CAP.color, "#fff") : "rgba(255,255,255,.78)"}}>{w}{i < c.words.length - 1 ? " " : ""}</span>)}</div>;
 };
 export const Scenes: React.FC = () => {
   const f = useCurrentFrame(), t = f / D.fps; if (!useFonts()) return null;

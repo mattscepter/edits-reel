@@ -14,7 +14,7 @@ def words(p, i=None):
     if isinstance(d, list): d = json.loads(d[0]["text"])
     if not d.get("ok") or "words" not in d: raise SystemExit(p + " is not a finished transcript")
     if d.get("doubt") and d["words"]: unsure[i] = d["doubt"] + ", Whisper heard: " + " ".join(x["text"] for x in d["words"][:25]); return []
-    return d["words"]
+    return [x for x in d["words"] if re.search(r"\w", x["text"])]
 W = {}; missing = []; crammed = {}; inside = {}
 for g in J["groups"]:
     p = f"{work}/listen/{g['name']}.json"

@@ -6,6 +6,8 @@ Contents: Choosing · Footage · Words · Paper world · Combinations · Moves m
 
 ## Choosing
 
+Starting points, not a lookup table. If a scene's effect could be guessed from this table alone, look once more for something only this footage could do. The first question is always whether it needs anything at all.
+
 | The moment is | Try |
 |---|---|
 | The hook | An object in front of its own title. Everything readable on frame 0 |
@@ -106,9 +108,11 @@ Spelling, prices and numbers come from the footage or the user, never from you.
 
 - Times are seconds in the reel. Positions are pixels in 1080x1920.
 - Any position, scale, turn, blur or dim can be a number or keyframes: `[[time, value], [time, value, "in"]]`. Eases: `out` (default), `in`, `both`, `line`, `hold`.
-- `style` sets the caption look and how cut-outs behave: `room` or `paper`. Everything else can be mixed freely.
+- `brand` points to a brand file for colours, fonts and caption look; anything set in the scenes file wins. Names every look needs: colours `text accent ink` (and `paper bg dark` for paper layers), fonts `big body` (and `cut tag brand` where used).
+- `captionLook`: `{"look":"plain|strip|box","font":"body","size":62,"y":1430,"color":"text"}`. Two lines at 62 end just above Instagram's buttons.
+- `holds`: `[[62, 65]]`, planned still moments, so the check doesn't call them freezes.
+- `style` is `room` or `paper`: whether cut-outs wobble like paper. Everything else can be mixed freely.
 - `from` and `to` on a layer are optional. `papers` is needed for `letters` and `bunting`.
-- `captionSize` (default 62) and `captionY` (default 1478) set the captions: off hands and faces.
 - **Choose type for this reel.** Any font installed on the Mac works by its name, such as Futura or Bodoni 72. Built in as well: Rozha, Cinzel, Hanken, Dela, Newsreader. Add web fonts in `src/scenes/kit.tsx`. Using the same faces every time is how a style becomes a template.
 
 ## Adding one

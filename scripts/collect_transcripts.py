@@ -2,11 +2,14 @@
 """Only when transcribing in Edits instead of Whisper: save the transcripts it returned in this session, so they never have to be copied by hand.
 Usage: collect_transcripts.py <work_dir>
        collect_transcripts.py --captions <captions.json>    saves the last mcp__edits__captions result for the review page
-Reads Claude Code's own log on this Mac, follows import path -> library id -> transcribeClip -> jobStatus,
+Reads this session's own log on this Mac (or --log <file> for an earlier session of the same reel), follows import path -> library id -> transcribeClip -> jobStatus,
 and writes listen/<name>.json for every wav imported from <work_dir>/listen/ or <work_dir>/audio/ (as clip_<id>.json)."""
 import glob, json, os, re, sys
+# This session's log only. Another session may be another client, and its captions must never end up here.
+me = os.environ.get("CLAUDE_CODE_SESSION_ID"); logs = glob.glob(os.path.expanduser(f"~/.claude/projects/*/{me}.jsonl")) if me else []
+if "--log" in sys.argv: i = sys.argv.index("--log"); logs = [os.path.expanduser(sys.argv[i + 1])]; del sys.argv[i:i + 2]
+if not logs: sys.exit("can't tell which session this is. Call the Edits tool again in this session, or name the log with --log <file.jsonl>")
 want_caps = sys.argv[1] == "--captions"; work = os.path.abspath(os.path.expanduser(sys.argv[-1]))
-logs = sorted(glob.glob(os.path.expanduser("~/.claude/projects/*/*.jsonl")), key=os.path.getmtime)[-6:]
 def body(c):
     t = c if isinstance(c, str) else "".join(x.get("text", "") for x in c or [] if isinstance(x, dict))
     m = re.search(r"Full output saved to: (.+?)\s*(?:\n|$)", t)

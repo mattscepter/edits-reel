@@ -2,6 +2,8 @@
 
 Two questions, asked before deciding anything: **what does this audience need to hear before they act**, and **what does every video like this look like**, so ours doesn't. Research is for decisions. If a finding doesn't change the script, the cut or the direction, leave it out.
 
+What to look for depends on the kind of reel (`kinds.md`). For a **story**, skip competitors and offers: study how others hold a shot, use real sound and end.
+
 Run it while intake is processing the footage. Aim for 6 to 10 videos properly studied, not 50 titles. Half an hour of the user's patience at most, most of it in parallel.
 
 ## Where to look

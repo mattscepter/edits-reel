@@ -5,7 +5,8 @@ Usage: check_render.py <video.mp4> --sound sound.json | --no-voice  [--lang hi] 
           The voice alone is lifted out of the mix, to catch a voice on one side only and speech where no line should be.
           --no-voice when nobody speaks. --edits for a mix exported from Edits, where a voice can be recorded in stereo: one-sided sound is then a note, not a fault.
   frames  <video>-sheet.jpg: the whole thing at 3 a second. <video>-cuts.jpg: 3 frames before and 4 after every cut. Look at both.
-          Black or frozen moments, and single frames that match neither neighbour, such as a layer missing for one frame
+          Black or frozen moments, and single frames that match neither neighbour, such as a layer missing for one frame.
+          Looked at one and it is meant to be there (a jolt, a fast time-lapse)? "known": [[6.4, 6.6, "steps in the time-lapse"]] in cut.json or scenes.json, a second long at most
   pace    shot lengths (scene changes only: a reveal inside a scene isn't counted), next to references if given. Ads made by AI tend to cut slower than people's; a story may hold as long as it has something to hold
 Exit code 1 if something is broken. Passing means "not broken", never "good": taste is for the critic and the user."""
 import argparse, array, difflib, hashlib, json, math, os, re, subprocess, sys, tempfile
@@ -27,8 +28,15 @@ for k, name in (("black_start", "black frame"), ("freeze_start", "picture freeze
     for t in map(float, re.findall(k + r": ?([\d.]+)", log)):
         if not (k[0] == "f" and any(a <= t <= b for a, b in holds)): bad.append(f"{name} at {t:.2f} s" + (" (if it is meant to hold, say so: hold in cut.json, or holds in scenes.json)" if k[0] == "f" else ""))
 n = 54 * 96; raw = subprocess.run(["ffmpeg", "-v", "error", "-i", A.video, "-vf", "scale=54:96,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout; F = [raw[i:i + n] for i in range(0, len(raw) - n + 1, n)]; diff = lambda a, b: sum(abs(x - y) for x, y in zip(a, b)) / n; D = [diff(a, b) for a, b in zip(F, F[1:])]
+known = [k for f in (A.cut, A.scenes) if f for k in json.load(open(f)).get("known", [])]; seen = set()
+for k in known:
+    if len(k) != 3 or not str(k[2]).strip() or not 0 <= k[1] - k[0] <= 1: sys.exit(f'"known" entry {k}: give [from, to, "what it is"], a second long at most')
 for i in range(1, len(F) - 1):
-    if min(D[i - 1], D[i]) > 4 and min(D[i - 1], D[i]) > 1.5 * diff(F[i - 1], F[i + 1]) + 3: bad.append(f"one odd frame at {i / fps:.2f} s: it matches neither neighbour. Look at it; if a layer is missing, render again with PARALLEL=3")
+    if min(D[i - 1], D[i]) > 4 and min(D[i - 1], D[i]) > 1.5 * diff(F[i - 1], F[i + 1]) + 3:
+        why = next((n for n, k in enumerate(known) if k[0] - .02 <= i / fps <= k[1] + .02), None)
+        if why is None: bad.append(f"one odd frame at {i / fps:.2f} s: it matches neither neighbour. Look at it; if a layer is missing, render again with PARALLEL=3. If it is meant to be there, list it in \"known\"")
+        else: seen.add(why)
+for n, k in enumerate(known): print(f"known, {k[0]} to {k[1]} s: {k[2]}" + ("" if n in seen else ". NOTHING ODD THERE NOW: the times may have moved, so take it out or correct it"))
 if A.scenes:      # captions drawn by the engine must stay put while they are up
     D_ = json.load(open(A.scenes)); y = (D_.get("captionLook") or {}).get("y", D_.get("captionY", 1430)); band = subprocess.run(["ffmpeg", "-v", "error", "-i", A.video, "-vf", f"scale=1080:1920,crop=640:90:220:{y - 4},format=gray,sobel,scale=32:4:flags=area", "-f", "rawvideo", "-"], capture_output=True).stdout; edge = [sum(band[i:i + 128]) / 128 for i in range(0, len(band) - 127, 128)]; gone = []
     if (D_.get("captionLook") or {}).get("look", "strip" if D_.get("style") == "paper" else "plain") == "plain":

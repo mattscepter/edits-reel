@@ -2,8 +2,9 @@
 """Build the storyboard: one self-contained page that plays the locked cut scene by scene.
 Usage: storyboard.py <work_dir> <cut.json> <storyboard.json> <out.html>
 Review of the edited draft, same page, before the final export:
-       storyboard.py ... <out.html> --review <draft.mp4> --version "Draft 1" [--graphics graphics.json] [--sfx sfx.json] [--captions captions.json] [--scenes scenes.json] [--title "Name: final review"]
+       storyboard.py ... <out.html> --review <draft_v1.mp4> [--graphics graphics.json] [--sfx sfx.json] [--captions captions.json] [--scenes scenes.json] [--title "Name: final review"]
   --scenes takes captions and on-screen words from the scene engine. Use it instead of --graphics and --captions when the reel was made without Edits.
+  The page is named after the file: draft_v3.mp4 is "Draft 3". --version "..." gives another name.
   It plays the draft and lists every motion graphic, caption and sound in the scene where it starts.
 No cut yet, or no footage or ffmpeg here: same page, played on a clock with a picture or placeholder per scene:
        storyboard.py --plan <storyboard.json> <out.html>
@@ -28,7 +29,7 @@ P = argparse.ArgumentParser(); path = lambda a: os.path.abspath(os.path.expandus
 P.add_argument("files", nargs="+", type=path); P.add_argument("--plan", action="store_true")
 for a in ("--review", "--graphics", "--sfx", "--captions", "--scenes"): P.add_argument(a, type=path)
 P.add_argument("--title")
-P.add_argument("--version", default="Draft"); A = P.parse_args()
+P.add_argument("--version"); A = P.parse_args()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from speech import tempo
 num = lambda b: float(b.decode().strip().split(",")[0])      # some ffprobe versions end the line with a comma
@@ -37,6 +38,9 @@ def load(f, why):
     if not os.path.exists(f): stop(f"{f} is missing. {why}")
     try: return json.load(open(f))
     except ValueError as e: stop(f"{f} is not valid JSON: {e}")
+numbered = re.search(r"draft_v(\d+)", os.path.basename(A.review or "")); said = re.fullmatch(r"Draft (\d+)", A.version or "")
+if numbered and said and numbered[1] != said[1]: stop(f"the page would say {A.version}, but the file is {os.path.basename(A.review)}. Use the same number, or people talk about the wrong draft.")
+A.version = A.version or (f"Draft {numbered[1]}" if numbered else "Draft")
 if len(A.files) != (2 if A.plan else 4): stop("needs --plan <storyboard.json> <out.html>, or <work_dir> <cut.json> <storyboard.json> <out.html>")
 if A.plan and A.review: stop("--review needs the cut, so it can't be used with --plan")
 work, cutf, src, out = [None, None] * A.plan + A.files

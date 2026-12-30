@@ -2,7 +2,8 @@
 """Take in ALL the footage: probe, find missing files, make small copies, picture sheets and audio for transcription.
 Usage: intake.py <raw_dir> <work_dir> [--rotate ID=cw|ccw ...]
 Put work_dir under ~/Movies, the only place Edits can import from.
-Audio files (a voiceover, a song) are taken in too and transcribed like clips.
+Audio files (a voiceover, a song) are taken in too and transcribed like clips. Lines recorded or generated later go in <work_dir>/voice/: run this again and they join the rest.
+HDR clips are turned into normal colour in the small copies (hdr.py).
 Writes: clips.json, intake.md, proxy/, sheets/, audio/ (one wav per clip), listen/ (joined wavs, only for transcribing in Edits),
 and shotlog.md: one line per clip for you to fill in after looking. coverage.py fails while any line is empty.
 Sheets show moments by time, closer together where the picture changes or something loud happens, each marked with its second.""" 
@@ -10,6 +11,8 @@ import array, json, math, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 from PIL import Image, ImageDraw, ImageFont
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from hdr import HDR, converts, sdr
 AUDIO = (".wav", ".m4a", ".mp3", ".aac", ".aif", ".aiff", ".ogg", ".opus", ".flac"); EXT = (".mp4", ".mov", ".m4v", ".mts", ".mxf", ".mkv") + AUDIO
 a = sys.argv[1:]; rot = {}
 if "--rotate" in a:
@@ -22,7 +25,7 @@ def ok(*c):
     r = run(*c)
     if r.returncode: raise SystemExit("failed: " + " ".join(c)[:300] + "\n" + r.stderr[-600:])
     return r
-files = sorted(os.path.join(r, f) for r, _, fs in os.walk(raw) for f in fs if f.lower().endswith(EXT) and not f.startswith("._"))
+files = sorted(os.path.join(r, f) for top in (raw, work + "/voice") for r, _, fs in os.walk(top) for f in fs if f.lower().endswith(EXT) and not f.startswith("._"))
 if not files: raise SystemExit("no video or audio files in " + raw)
 stems = [os.path.splitext(os.path.basename(f))[0] for f in files]
 if len(set(stems)) != len(stems): raise SystemExit("two files share a name; rename one first")
@@ -59,18 +62,18 @@ for k, (p, c) in enumerate(zip(V, V[1:])):
 
 # ---- small copies, sound level, frames
 def work_on(c):
-    i = c["id"]; px = f"{work}/proxy/{i}.mp4"; c["proxy"] = px; st = os.stat(c["file"]); mark = f"{px}.{c['rotate'] or 'none'}-{st.st_size}-{int(st.st_mtime)}"      # a replaced original gets a new small copy
+    i = c["id"]; px = f"{work}/proxy/{i}.mp4"; c["proxy"] = px; st = os.stat(c["file"]); mark = f"{px}.{c['rotate'] or 'none'}-{st.st_size}-{int(st.st_mtime)}{'-sdr' if converts(c['transfer']) else ''}"      # a replaced original gets a new small copy
     if c.get("audioOnly"): c.pop("proxy")
     elif not (os.path.exists(px) and os.path.exists(mark)):
         for f in os.listdir(work + "/proxy"):
             if f.startswith(i + ".mp4."): os.remove(f"{work}/proxy/{f}")
-        vf = {"cw": "transpose=1,", "ccw": "transpose=2,"}.get(c["rotate"], "") + "scale='if(gt(iw,ih),960,540)':-2,fps=25,format=yuv420p"
-        make = lambda how: ["ffmpeg", "-nostdin", "-v", "error", "-y", *how, "-threads", "3", "-i", c["file"], "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-f", "mp4", px + ".part"]
+        first, colour = sdr(c["transfer"]); vf = colour + {"cw": "transpose=1,", "ccw": "transpose=2,"}.get(c["rotate"], "") + "scale='if(gt(iw,ih),960,540)':-2,fps=25,format=yuv420p"
+        make = lambda how: ["ffmpeg", "-nostdin", "-v", "error", "-y", *first, *how, "-threads", "3", "-i", c["file"], "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-f", "mp4", px + ".part"]
         # the chip refuses some pictures in some files and leaves them out without failing, so one complaint means doing that clip the slow way
         fast = CHIP and run(*make(CHIP + ["-xerror"])); got = run("ffprobe", "-v", "error", "-count_packets", "-select_streams", "v", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", px + ".part").stdout.strip(" ,\n") if fast and not fast.returncode and not fast.stderr.strip() else ""
         if not got.isdigit() or c["frames"] and c["fps"] and abs(int(got) - c["frames"] / c["fps"] * 25) > 2: ok(*make([]))
         os.rename(px + ".part", px); open(mark, "w").close()
-    d = c["duration"]; c["meanDb"] = c["peakDb"] = None; note = f"{work}/frames/{i}.json"; sig = [c["rotate"], st.st_size, int(st.st_mtime), 2]
+    d = c["duration"]; c["meanDb"] = c["peakDb"] = None; note = f"{work}/frames/{i}.json"; sig = [c["rotate"], st.st_size, int(st.st_mtime), 2] + ["sdr"] * converts(c["transfer"])
     if os.path.exists(note):      # looked at before, and nothing changed
         N = json.load(open(note))
         if N["sig"] == sig and all(os.path.exists(q[2]) for q in N["looks"]) and (not c["audioTracks"] or os.path.exists(f"{work}/audio/{i}.wav")): c.update(meanDb=N["meanDb"], peakDb=N["peakDb"], looks=N["looks"]); return
@@ -134,6 +137,8 @@ L += ["## Missing footage"] + ([f"- After {g['after']}, before {g['before']}: {g
 if not recrun: L.append("- Timecode did not run clip to clip, so only file numbers were checked.")
 ls = [c["id"] for c in C if c["landscape"] and not c["rotate"]]; mt = [c["id"] for c in C if c["audioTracks"] > 1]; no = [c["id"] for c in C if not c["audioTracks"]]
 L += ["", "## Check by eye", f"- Landscape, maybe just a missing rotation flag: {', '.join(ls) or 'none'}", f"- More than one audio track: {', '.join(mt) or 'none'}", f"- No audio track: {', '.join(no) or 'none'}", f"- Nearly silent, so no use for real sound: {', '.join(c['id'] for c in C if c['meanDb'] is not None and c['meanDb'] < -55) or 'none'}", f"- Frame rates: {sorted({c['fps'] for c in V})}. Colour: {sorted({str(c['transfer']) for c in V})}"]
+hd = [c for c in V if c["transfer"] in HDR]
+if hd: L.append(f"- HDR colour: {len(hd)} clips. " + ("The small copies are in normal colour, and picture.py and cutouts.py convert too." if converts(hd[0]["transfer"]) else "NOT converted, because this ffmpeg has no scale_vt: colours here look flat and greenish. Don't judge or correct colour from these copies."))
 L += ["", f"## Next: transcribe all {len(heard)} clips with sound", "Run whisper_transcribe.py on this folder, then transcripts.py."]
 old = dict(re.findall(r"^- \*\*(.+?)\*\* \([^)]*\): ?(.*)$", open(work + "/shotlog.md").read(), re.M)) if os.path.exists(work + "/shotlog.md") else {}
 open(work + "/shotlog.md", "w").write("# Shot log\n\nFill in every line from the sheets: what happens, the best moment (second), what could be done with it, anything written in the picture. An accident or a look can be the best moment.\n\n" + "\n".join(f"- **{c['id']}** ({c['duration']:.1f} s{', sound only' if c.get('audioOnly') else ''}): {old.get(c['id'], '')}" for c in C) + "\n")

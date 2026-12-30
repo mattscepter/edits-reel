@@ -73,6 +73,10 @@ Spelling, prices and numbers come from the footage or the user, never from you.
 - Texture belongs on paper, not on skin or food. The engine already does this.
 - Draw shapes that belong to this subject. Don't reuse another reel's skyline.
 
+| Layer | Fields | Use when | Avoid when |
+|---|---|---|---|
+| `draw` | `paths` (each `d at over fall rot dx fill`), `color stroke` | A simple symbol that is drawn, traced over footage, or falls apart. Filled shapes look better than thin outlines, which a critic called toy-like | It could be taken for a real record of how something looked |
+
 `shadeBottom` darkens the bottom for captions (`amount`). `group` moves several layers together: `layers x y rot scale blur origin`.
 
 | Layer | More fields |
@@ -116,7 +120,7 @@ From past reels, to show how things can work together. Not for the same client a
 - Any position, scale, turn, blur or dim can be a number or keyframes: `[[time, value], [time, value, "in"]]`. Eases: `out` (default), `in`, `both`, `line`, `hold`.
 - `brand` points to a brand file for colours, fonts and caption look; anything set in the scenes file wins. Names every look needs: colours `text accent ink` (and `paper bg dark` for paper layers), fonts `big body` (and `cut tag brand` where used).
 - `captionLook`: `{"look":"plain|strip|box","font":"body","size":62,"y":1430,"color":"text","highlight":"accent"}`. `highlight` puts a coloured block behind the word being said (plain look). Good for ads and talking; it shows every wrong word time, so run `check_captions.py`. Leave it out for quieter looks. Two lines at 62 end just above Instagram's buttons.
-- `holds`: `[[62, 65]]`, planned still moments, so the check doesn't call them freezes.
+- `holds`: `[[62, 65]]`, planned still moments, so the check doesn't call them freezes. `known`: `[[6.4, 6.6, "steps in the time-lapse"]]`, odd frames you have looked at and that belong there.
 - `style` is `room` or `paper`: whether cut-outs wobble like paper. Everything else can be mixed freely.
 - `from` and `to` on a layer are optional. `papers` is needed for `letters` and `bunting`.
 - **Choose type for this reel.** Any font installed on the Mac works by its name, such as Futura or Bodoni 72. Built in as well: Rozha, Cinzel, Hanken, Dela, Newsreader. Add web fonts in `src/scenes/kit.tsx`. Using the same faces every time is how a style becomes a template.

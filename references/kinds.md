@@ -17,6 +17,8 @@ Decide which one this is with the user at the start, and write it in `cut.json` 
 | Ending | What to do, with the number up long enough to dial (5 s or more) | The thought lands, then a beat | An open question, a look, or the last sound. No call to action unless they ask |
 | Don't | Invent claims, hide the price question | Decorate every sentence | Motivational lines, hero music, drone-advert gloss |
 
+**A place and its history** has no lane of its own. Treat it as a story for its one turning point, but ask how it should feel: one user wanted music leading and bold graphics, the opposite of the story column. Read every sign and board in the footage at full size, even one on screen for half a second. They hold names, dates and sometimes the twist. Mark what comes from a single source with "it is said".
+
 ## What each needs before the cut
 
 **ad:** confirmed name, number, area, price or a reason it isn't shown, minimum order. A brand file in `<projects>/brands/<client>.json` (start from `assets/brand.example.json`). Research on competitors.

@@ -48,6 +48,7 @@ Rough-cut export: `setExportSettings` 720p, quality `Med`, SDR, 30 fps, then `ex
 - Each `importLUT` call adds another entry to the user's preset list. Tell them, and don't repeat calls needlessly.
 - Captured frames use a wide colour space. Convert them by their embedded profile before comparing, or colours will seem wrong when they aren't. A difference of 2 to 3 levels from the preview is normal.
 - Check the source colour first. Log footage needs converting before correcting.
+- **HDR phone clips** (`intake.md` lists them): the small copies are already in normal colour, but Edits gets the originals and converts them its own way. A colour file made on the small copies hasn't been compared there, so try it on one clip and look at a captured frame before doing the rest.
 
 ## On-screen text
 Engine: `~/Reels/graphics-engine/`. Copy `assets/graphics.example.json` from this skill as a starting point; `assets/sfx.example.json` is the same for sound. Kinds: `title` (floating words, ticks, end card; `motion`: rise, pop, slide, drop, fade, type, none), `quote`, `bars`, `checklist`.
@@ -70,8 +71,10 @@ The engine runs on Remotion, which is free for teams of up to three. Larger comp
 ## Sound and music
 - `setVolume` per clip to even out the voice.
 - Effects: `addMedia` with the wav and `audioKind: soundEffect`, starting at 0.
-- Music: `listMusicTracks` with `license: royaltyFree`, then `seek` to 0 and `addMusicTrack`. If a track fails with `durationMismatch`, choose another.
-- `setDucking` with `behavior: video` and `level: 0.35` dips music under the voice.
+- Music: `listMusicTracks` with `license: royaltyFree` and **no search text** (with a search, only licensed songs come back, so it returns none), then `seek` to 0 and `addMusicTrack`. If a track fails with `durationMismatch`, choose another.
+- **Dipping music under the voice:** `splitAt` the music around each line and `setVolume` on each piece. About 0.32 under the voice, 0.8 between lines, and a tenth of a second at 0.52 on either side worked. `setDucking` is quicker, but with `voiceover` and `any` it answered ok and changed nothing in the export. `video`, for a voice in the clip's own sound, hasn't been measured. If you use it, compare the music's level in the export under a line and between lines.
+- **A voice file:** `importToMediaBin`, then `addMediaPanelItemsToTimeline` with `startTime` and `trackId`. `addMedia` with `audioKind: voiceover` puts it after whatever is on the first audio track, and cut longer lines to 3 seconds.
+- `audioLevels` and `audioOnsets` fail on library music, and `beatMarkers` returns a huge list. To find the beat, export the track over a black clip and run `beats.py` on that file.
 - `setFade` with `fadeOut: 2.4` on the music.
 - Making the last clip longer also makes the music longer. Read it back before trimming.
 
@@ -87,7 +90,8 @@ Lock the cut before adding layers. If it has to change later, this is what Edits
 | Trim | Later items shift. A caption on the edge can be left as a tiny stub |
 | Slip | **Nothing follows.** Captions, graphics and sounds are now out of sync |
 | Speed | Captions re-time. A graphic is **cut short**, so render it again at the new length |
-| Delete | Its captions, graphics and sounds go with it |
+| Delete | Its captions, graphics and sounds go with it, and music attached to the main clip too |
+| `replaceElementMedia` | Keeps the music. A shorter clip leaves the music running over black at the end, so trim it. A longer one may keep the old length: read it back |
 
 To check, read `elements` again and compare each caption, graphic and sound with the words and shots now under it.
 

@@ -17,6 +17,7 @@ add(R, "Homebrew", shutil.which("brew"), ver("brew", "--version"))
 v = ver("ffmpeg", "-version"); f = out("ffmpeg", "-hide_banner", "-filters") if v else ""; e = out("ffmpeg", "-hide_banner", "-encoders") if v else ""
 miss = [x for x in ("lut3d", "ebur128", "alimiter", "dynaudnorm", "silencedetect", "tpad") if f" {x} " not in f] + [x for x in ("libx264", "hevc_videotoolbox") if x not in e]
 add(R, "ffmpeg with the parts used", v and not miss, v + (" lacks " + ", ".join(miss) if miss and v else ""))
+add(O, "ffmpeg can convert HDR phone clips", " scale_vt " in f, "" if " scale_vt " in f else "without it iPhone HDR clips look flat; brew upgrade ffmpeg")
 add(R, "Python 3.9 or later", sys.version_info >= (3, 9), platform.python_version())
 try: import PIL; add(R, "Pillow", True, PIL.__version__)
 except ImportError: add(R, "Pillow", False, "")

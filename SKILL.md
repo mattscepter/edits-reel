@@ -118,8 +118,9 @@ Lock the words before anything is built on them.
 3. For an **ad**, list the selling points from the brief, the packaging, the script and research. Mark each: said, shown, or nowhere. Points that are nowhere are a question for the client now.
 4. For a **story**, there may be no lines at all. Then the script is the order of moments and sounds, and the questions are about people: who is this, have they agreed, what was it like?
 5. Write a line only if the user agrees, and mark it as yours.
+6. **No recorded voice, but the reel needs one?** Offer to have it recorded, or generated (ElevenLabs, if its tools are in this session). Generating sends the script to that service and uses credits, so say both and wait for a yes. Do it **before the cut**: added afterwards, lines didn't fit and scenes had to be stretched. Let the user choose between two or three voices on two real lines, then make all the lines in one go so the delivery stays even. Save them in `<work>/voice/` and run the intake again, so they are transcribed and checked like any recording.
 
-**Stop:** kind of reel, the script, the points, the missing facts. One message, with your suggested answers.
+**Stop:** kind of reel, the script, the points, the missing facts, and **with or without the Edits app**. One message, with your suggested answers. Edits is the default: the user can trim by hand there and use its music. Suggest going without it when it would help (see section 7), but the user decides. No answer means Edits.
 
 ## 4. Idea and openings
 
@@ -149,7 +150,7 @@ Skip the openings only if the user asks for something plain or quick. Still writ
    python3 scripts/coverage.py ~/Movies/reel-<name> cut.json cut.md --sound sound.json
    ```
   It fails on unread clips, missing points, overlapping lines, and mouth and sound out of step. It also writes the voice and natural sound for `assemble.py` and `check_render.py`, so nobody types those times twice.
-- No Edits here, or just a quick look? `python3 scripts/picture.py <work> cut.json rough.mp4`, then `assemble.py`.
+- The user chose to work without Edits, or just wants a quick look? `python3 scripts/picture.py <work> cut.json rough.mp4`, then `assemble.py`.
 - Build it in Edits from the full-quality files, export a small rough cut, and check a frame from every shot.
 - **Show the user** the rough cut together with a short "what I left out and why". List clips in the "Worth a look" group first, since those are the ones they may want back.
 
@@ -197,7 +198,9 @@ Details, settings and known traps: `references/edits.md`. Look and taste: `refer
 
 ### Without the Edits app
 
-The scene engine can make the whole reel: one `scenes.json` with every shot, caption and graphic. It is quicker to correct, nothing is uploaded, and the user can't trim it by hand afterwards, so say that when you suggest it. Use it when Edits isn't there, when the footage is confidential, or when most scenes are styled anyway.
+The scene engine can make the whole reel: one `scenes.json` with every shot, caption and graphic. It is quicker to correct, nothing is uploaded, and the user can't trim it by hand afterwards, so say that when you suggest it. **Only when the user has chosen it.** Suggest it when the footage is confidential or most scenes are styled. If Edits isn't available, say so and ask before switching.
+
+The cut can still be done in Edits first: the user trims it by hand, you read the timeline back into `cut.json`, and only the captions and graphics are made here.
 
 1. `cutouts.py` for every shot in the cut (without `cut` where nobody is cut out), then write `scenes.json` from the locked `cut.json`: same shots, same times.
 2. `node scenes.mjs scenes.json check`, fix every PROBLEM, look at the sheet. Then `video picture.mp4`.
@@ -222,6 +225,8 @@ It sets the loudness, checks size, length and peaks, and refuses to overwrite an
 ```bash
 python3 scripts/check_render.py draft_vN.mp4 --sound sound.json --cut cut.json --lang <language> --edits --like <a reel they like, if you have one>
 ```
+An "odd frame" can be meant, such as a jolt or a fast time-lapse. Look at it first. If it belongs, list it under `known` in `cut.json` with what it is, and check the times again after every change to the cut.
+
 `sound.json` comes from `coverage.py --sound`. It hears every line in the left and the right ear, lifts the voice out of the mix to find speech where none belongs, finds frozen, black and odd frames, and makes a sheet of the reel and of every cut. Use `--no-voice` if nobody speaks. "NOT checked" counts as a failure: fix the cause and run it again. Leave out `--edits` for a file made by `assemble.py`.
 
 **What it can't catch:** two voices mixed equally into both ears. `coverage.py` and `assemble.py` refuse overlapping lines, so this can only happen in a mix put together by hand in Edits. For those, compare the voice clips on the Edits timeline with `sound.json`, and ask the user to listen.
@@ -238,9 +243,9 @@ No reel is final until the user has been through the review page. It is the stor
    ```
 2. Build it. `cut.json` must match the cut that was exported; the script stops if the lengths differ.
    ```bash
-   python3 scripts/storyboard.py ~/Movies/reel-<name> cut.json storyboard.json review.html --review draft_vN.mp4 --version "Draft N" --graphics graphics.json --sfx sfx.json --captions captions.json
+   python3 scripts/storyboard.py ~/Movies/reel-<name> cut.json storyboard.json review.html --review draft_vN.mp4 --graphics graphics.json --sfx sfx.json --captions captions.json
    ```
-3. Check it in the browser, deliver it the same way as the storyboard (the file as built, private; add `--title "<Name>: final review"`), and send the link. For later drafts, update the same page and change the version name.
+3. Check it in the browser, deliver it the same way as the storyboard (the file as built, private; add `--title "<Name>: final review"`), and send the link. The page takes its draft number from the file name. For later drafts, update the same page.
 
 There they can pause and type a note at that moment, and for each layer change the text, movement, position, size, sound or start time, remove it, or type their own idea. The page collects the changes; the picture does not update until you make the next draft, so say so.
 

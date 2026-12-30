@@ -60,6 +60,23 @@ with tempfile.TemporaryDirectory() as t:
             run("ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=270x480:r=30:d=2", "-vf", bars.replace("FLICKER", on), "-c:v", "libx264", "-pix_fmt", "yuv420p", t + f"/{name}.mp4")
             o = run(sys.executable, R + "/scripts/check_render.py", t + f"/{name}.mp4", "--no-voice", "--scenes", t + "/cap.json")
             if ("captions flicker" in o.stdout) != bool(want): bad.append(f"check_render.py is wrong about {name} captions: " + (o.stderr or o.stdout)[-200:])
+    if shutil.which("ffmpeg"):      # one odd picture must be caught, unless someone looked at it and said what it is
+        run("ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=270x480:r=30:d=2", "-vf", "drawbox=color=white:t=fill:enable='eq(n,30)'", "-c:v", "libx264", "-pix_fmt", "yuv420p", t + "/odd.mp4")
+        for known, want in (([], True), ([[.95, 1.05, "a flash"]], False), ([[.2, .3, "somewhere else"]], True)):
+            json.dump(dict(shots=[], known=known), open(t + "/k.json", "w")); o = run(sys.executable, R + "/scripts/check_render.py", t + "/odd.mp4", "--no-voice", "--cut", t + "/k.json")
+            if ("PROBLEM  one odd frame" in o.stdout) != want or (known and "known, " not in o.stdout): bad.append(f"check_render.py is wrong about an odd frame with known={known}: " + (o.stderr or o.stdout)[-200:])
+        sys.path.insert(0, R + "/scripts"); sys.dont_write_bytecode = True; from hdr import sdr      # HDR in, normal colour out, and normal clips left alone
+        first, colour = sdr("arib-std-b67")
+        if sdr("bt709") != ([], ""): bad.append("hdr.py touches normal clips")
+        if colour:
+            r = run("ffmpeg", "-nostdin", "-v", "error", "-y", *first, "-f", "lavfi", "-i", "testsrc2=s=270x480:r=30:d=1", "-vf", "format=yuv420p10le,setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc:range=tv," + colour + "format=yuv420p", "-c:v", "libx264", t + "/sdr.mp4")
+            p = run("ffprobe", "-v", "error", "-count_packets", "-show_entries", "stream=color_space,color_transfer,nb_read_packets", "-of", "csv=p=0", t + "/sdr.mp4").stdout.strip(" ,\n")
+            if p != "bt709,bt709,30": bad.append(f"hdr.py does not give normal colour: {p} {r.stderr[-200:]}")
+    if shutil.which("ffmpeg"):      # a clip with no colour label must keep its colours
+        run("ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "smptehdbars=s=1080x1920:r=30:d=1", "-vf", "format=yuv420p,setparams=colorspace=unknown:color_primaries=unknown:color_trc=unknown", "-c:v", "libx264", t + "/plain.mp4")
+        json.dump(dict(clips=[dict(id="p", file=t + "/plain.mp4", duration=1)]), open(t + "/clips.json", "w")); json.dump(dict(shots=[{"clip": "p", "in": 0, "out": .5}]), open(t + "/p.json", "w")); o = run(sys.executable, R + "/scripts/picture.py", t, t + "/p.json", t + "/pic.mp4")
+        a, b = (subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", f, "-frames:v", "1", "-vf", "scale=54:96:flags=area,format=yuv420p", "-f", "rawvideo", "-"], capture_output=True).stdout for f in (t + "/plain.mp4", t + "/pic.mp4"))
+        if len(a) != len(b) or sum(abs(x - y) for x, y in zip(a, b)) / max(1, len(a)) > 1: bad.append("picture.py shifts the colours of a clip with no colour label: " + o.stderr[-200:])
 done.append("past mistakes")
 
 # 3. nothing private

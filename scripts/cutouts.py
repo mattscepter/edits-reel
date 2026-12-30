@@ -7,10 +7,13 @@ clips.json: {"clips":[{"id":"4096","file":"~/Movies/.../4096.MP4","from":0.6,"to
   paper  also make the version with a cream paper rim
   erase  a polygon in 1080x1920 pixels to remove from the cut-out, such as a stray hand
 Makes <layers dir>/<id>/{full,cut,paper}/NNNN.* and media.json. It marks where a cut-out breaks (half a person vanishes);
-scenes.mjs refuses to use those moments. Look at the sheet it makes before building anything on it. Finished clips are skipped."""
+scenes.mjs refuses to use those moments. Look at the sheet it makes before building anything on it. Finished clips are skipped.
+HDR clips come out in normal colour."""
 import hashlib, json, os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from hdr import converts, sdr, transfer
 full = lambda p: os.path.abspath(os.path.expanduser(p)); FPS = 50; W, H = 1080, 1920
 def run(*c): r = subprocess.run(c, capture_output=True, text=True); return r.stdout.strip() if r.returncode == 0 else sys.exit(f"{c[0]} failed: {r.stderr[-600:]}")
 def paint(j):
@@ -34,7 +37,7 @@ def breaks(cover):      # one band of the picture jumps away from its neighbours
     return out
 if __name__ == "__main__":
     src, dst = full(sys.argv[1]), full(sys.argv[2]); os.makedirs(dst, exist_ok=True); clips = json.load(open(src))["clips"]; mj = dst + "/media.json"; media = json.load(open(mj)) if os.path.exists(mj) else {}
-    sig = lambda c: hashlib.md5(json.dumps(c, sort_keys=True).encode()).hexdigest()[:8]; todo = [c for c in clips if media.get(c["id"], {}).get("sig") != sig(c)]
+    light = {c["id"]: transfer(full(c["file"])) for c in clips}; sig = lambda c: hashlib.md5((json.dumps(c, sort_keys=True) + ("sdr" if converts(light[c["id"]]) else "")).encode()).hexdigest()[:8]; todo = [c for c in clips if media.get(c["id"], {}).get("sig") != sig(c)]
     if not os.path.exists(dst + "/paper.png"):
         a = Image.effect_noise((W, H), 38).filter(ImageFilter.GaussianBlur(.7)); b = Image.effect_noise((W // 6, H // 6), 60).resize((W, H), Image.BICUBIC); Image.blend(a, b, .35).point(lambda v: max(0, min(255, int(236 + (v - 128) * .55)))).save(dst + "/paper.png")
     with tempfile.TemporaryDirectory() as tmp:
@@ -42,8 +45,8 @@ if __name__ == "__main__":
         if any(c.get("cut") for c in todo): run("swiftc", "-O", "-suppress-warnings", os.path.dirname(os.path.abspath(__file__)) + "/cutout.swift", "-o", tool)
         def grab(c):
             d = f"{dst}/{c['id']}"; shutil.rmtree(d, ignore_errors=True); [os.makedirs(f"{d}/{k}") for k in ["full"] + ["cut"] * bool(c.get("cut")) + ["paper"] * bool(c.get("cut") and c.get("paper"))]
-            vf = {"ccw": "transpose=2,", "cw": "transpose=1,"}.get(c.get("rotate"), "") + f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}" + (f",lut3d=file='{full(c['lut'])}'" if c.get("lut") else "") + ",format=yuv420p"
-            v = f"{tmp}/{c['id']}.mp4"; run("ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(c["from"]), "-t", str(c["to"] - c["from"]), "-i", full(c["file"]), "-an", "-vf", vf, "-c:v", "h264_videotoolbox", "-b:v", "60M", v)
+            first, colour = sdr(light[c["id"]]); vf = colour + {"ccw": "transpose=2,", "cw": "transpose=1,"}.get(c.get("rotate"), "") + f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}" + (f",lut3d=file='{full(c['lut'])}'" if c.get("lut") else "") + ",format=yuv420p"
+            v = f"{tmp}/{c['id']}.mp4"; run("ffmpeg", "-nostdin", "-v", "error", "-y", *first, "-ss", str(c["from"]), "-t", str(c["to"] - c["from"]), "-i", full(c["file"]), "-an", "-vf", vf, "-c:v", "h264_videotoolbox", "-b:v", "60M", v)
             run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", v, "-q:v", "2", "-start_number", "0", d + "/full/%04d.jpg"); return v
         with ThreadPoolExecutor(3) as e: vids = dict(zip([c["id"] for c in todo], e.map(grab, todo)))
         def mask(c): m = f"{tmp}/m_{c['id']}"; os.makedirs(m); run(tool, c["cut"], vids[c["id"]], m)

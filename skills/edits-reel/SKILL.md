@@ -1,6 +1,6 @@
 ---
 name: edits-reel
-description: End-to-end workflow for turning raw footage into a finished vertical reel with the Instagram Edits app on this Mac. Covers intake of every clip, transcribing all of them, finding missing files, cut, playable storyboard, colour, on-screen text, captions, sound effects, music, export and feedback. Use it whenever the user shares raw video, zips or a Drive folder of clips, or asks to edit, cut, storyboard, caption, colour, score or fix a reel or short, including multi-clip shoots, client or business reels, talking heads, "start the rough cut", "get the cuts ready", "what did you skip" or "make a reel from these clips". Also use it when the user shares an instagram.com reel link and wants the video saved, downloaded or used as a reference.
+description: End-to-end workflow for turning raw footage into a finished vertical reel with the Instagram Edits app on this Mac. Covers intake of every clip, transcribing all of them, finding missing files, cut, playable storyboard, colour, on-screen text, captions, sound effects, music, export and feedback. Use it whenever the user shares raw video, zips or a Drive folder of clips, or asks to edit, cut, storyboard, caption, colour, score or fix a reel or short, including multi-clip shoots, client or business reels, talking heads, "start the rough cut", "get the cuts ready", "what did you skip" or "make a reel from these clips".
 ---
 
 # Edits reel
@@ -10,8 +10,6 @@ Raw footage in, approved reel out. The user approves each stage before the next 
 **Intake → Research → Script → Idea and openings → Cut → Storyboard → Colour, text and captions → Sound → Draft → Review page → Final export**
 
 The idea comes before the cut, because it decides which shots matter. A reel about discipline and a reel about friendship need different footage from the same run. (On the reel this was learned from, the cut was locked first, and had to be redone around the idea.) What gets locked early is the **words**: the script and the voice. Pictures stay open until the cut is approved, and after that captions, graphics and sounds hang off it, so changing it gets expensive.
-
-**Only a reel link to save?** If the user just wants an Instagram reel saved from its link, read `references/download-reel.md` and skip the rest of this guide.
 
 First decide with the user what kind of reel this is: **ad, talking or story**. Read `references/kinds.md` before anything else. It changes the length, the pace, the sound and what counts as good.
 
@@ -105,7 +103,7 @@ Find out what already works for this audience, and what every video like it look
 
 - Study 6 to 10 videos: direct competitors, the most watched, and a few from other trades. Ask the user for any reels they love, and for the client's own page.
 - `scripts/study_video.js` for a video open in the browser, `scripts/study_file.py` for a file.
-- **A reel the user shares as an Instagram link** can be saved as a file and studied properly: `references/download-reel.md`. Only links the user gives, never ones you found yourself.
+- **A reel the user shares as an Instagram link** can be saved as a file with the **download-reel** skill (same repo as this one), then studied with `scripts/study_file.py`. Only links the user gives, never ones you found yourself. If that skill isn't installed, ask the user for the file.
 - Write `research.md` and show only the decisions: everyone says, everyone looks like, nobody does, missing from our script.
 
 **Ask about missing facts now,** such as price, minimum order, area or booking time. They're cheap to add before the cut and expensive after it.

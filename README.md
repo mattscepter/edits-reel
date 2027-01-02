@@ -1,67 +1,88 @@
-# edits-reel
+# video-harness
 
-A Claude Code skill that turns raw footage into a finished vertical reel with the Instagram Edits app: cut, creative direction, storyboard, captions, graphics, sound, review page and export.
+Claude Code skills and tools for making short vertical videos. Each skill lives in its own folder under `skills/` and works by itself.
 
-It can also save a reel from an Instagram link you give it, to study as a reference (needs `uv` and `ffmpeg`).
+| Skill | What it does |
+|---|---|
+| [`edits-reel`](skills/edits-reel/SKILL.md) | Turns raw footage into a finished vertical reel with the Instagram Edits app: cut, creative direction, storyboard, captions, graphics, sound, review page and export. Three kinds of reel: an **ad**, someone **talking**, or a personal **story**. |
+| [`download-reel`](skills/download-reel/SKILL.md) | Saves an Instagram reel from a link you give, as an mp4 with its caption, to study as a reference. Needs `uv` and `ffmpeg`. |
 
-Three kinds of reel, each with its own pace, sound and checks: an **ad**, someone **talking**, or a personal **story**.
-
-The words are locked first, then the idea: three concepts and two short openings, so you choose a direction by watching it. The cut is built for that idea. Before you see anything, scripts check that every clip was looked at, every selling point is made, every spoken line is clear in both ears and no stray voice is left in.
+`tools/` is for things several skills share. It is empty for now.
 
 ## Install on a computer
 
 Needs Node 22.20 or later.
 
 ```bash
-npx skills add mattscepter/edits-reel -g -a claude-code --copy -y
+npx skills add mattscepter/video-harness -g -a claude-code --copy -y
 ```
 
-Start a new Claude Code session and say: "Run the edits-reel setup check and help me install what's missing."
+That installs every skill. For one only, add `--skill download-reel`.
 
-Projects go in `~/Reels`. To use another folder, copy `local.example.md` to `~/.config/edits-reel/local.md` and change the first line.
+Start a new Claude Code session. For edits-reel, say: "Run the edits-reel setup check and help me install what's missing."
+
+Reel projects go in `~/Reels`. To use another folder, copy `skills/edits-reel/local.example.md` to `~/.config/edits-reel/local.md` and change the first line.
 
 | Computer | What works |
 |---|---|
 | Mac with Apple silicon, macOS 15.1 or later | Everything |
-| Any other computer with Python 3 | Storyboards without video. Editing needs the Edits app, which is only on the Mac |
+| Any other computer with Python 3 | download-reel, and edits-reel storyboards without video. Editing needs the Edits app, which is only on the Mac |
+
+### Coming from the old edits-reel repo
+
+This repo used to be called `edits-reel` and held that one skill at its top. On a computer that installed it then, remove it and install again:
+
+```bash
+npx skills remove edits-reel -g -y
+```
+```bash
+npx skills add mattscepter/video-harness -g -a claude-code --copy -y
+```
 
 ## Update
 
 ```bash
-npx skills update edits-reel -g
+npx skills update -g
 ```
 
-Then start a new Claude session. The update replaces the whole skill folder, so keep your own settings in `~/.config/edits-reel/local.md`, not in here.
+Then start a new Claude session. The update replaces each skill's folder, so keep your own settings in `~/.config/edits-reel/local.md`, not in the skill.
 
 ## Change it
 
-On a computer you make changes from, use git instead of npx, and turn on the check once:
+On the computer you make changes from, keep one copy of the repo and link each skill into Claude's skills folder:
 
 ```bash
-git clone https://github.com/mattscepter/edits-reel.git ~/.claude/skills/edits-reel
+git clone https://github.com/mattscepter/video-harness.git ~/video-harness
 ```
 ```bash
-git -C ~/.claude/skills/edits-reel config core.hooksPath .githooks
+git -C ~/video-harness config core.hooksPath .githooks
+```
+```bash
+for s in ~/video-harness/skills/*/; do ln -s "$s" ~/.claude/skills/; done
 ```
 To update that copy:
 ```bash
-git -C ~/.claude/skills/edits-reel pull --rebase --autostash
+git -C ~/video-harness pull --rebase --autostash
 ```
 
-Edit the skill, commit and push. Before each commit, `scripts/self_check.py` builds a storyboard, confirms it is the real template, and looks for private details. Then run the npx update on the other computers.
+Edit a skill, commit and push. Before each commit, `check.py` confirms every skill is well formed, runs each skill's own check, and looks through every file for private details. Then run the update on the other computers.
 
-## Share it as one file
+## Add a skill
+
+Make `skills/<name>/SKILL.md` with the same `name` as the folder, put its scripts and guides beside it, and add a row to the table above. `check.py` refuses a commit if any of that is missing. On the computer you make changes from, link it once: `ln -s ~/video-harness/skills/<name> ~/.claude/skills/`.
+
+## Share one skill as a file
 
 ```bash
-git -C ~/.claude/skills/edits-reel archive --format=zip --prefix=edits-reel/ -o ~/Desktop/edits-reel.skill HEAD
+git -C ~/video-harness archive --format=zip --prefix=edits-reel/ -o ~/Desktop/edits-reel.skill HEAD:skills/edits-reel
 ```
 
 Someone without Node can unpack that file into `~/.claude/skills/`.
 
 ## What never goes in here
 
-Footage, finished reels, client names, keys. Reels live in the projects folder, not in the skill.
+Footage, finished reels, client names, keys. Reels live in the projects folder, not in a skill.
 
 ## Licence
 
-MIT, see `LICENSE`. It covers this skill only. The tools it uses have their own licences: Remotion, which renders the graphics, is free for individuals and teams of up to three, and larger companies need a paid licence.
+MIT, see `LICENSE`. It covers this repo only. The tools the skills use have their own licences: Remotion, which renders the graphics, is free for individuals and teams of up to three, and larger companies need a paid licence. Reels you download belong to whoever made them.

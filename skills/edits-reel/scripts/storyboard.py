@@ -23,7 +23,7 @@ storyboard.json: {"id","title","scenes":[{"shots":2, "k", "desc", ...}]}
   sound      none movement arrival build-up text tick emphasis ambience     transition  none dissolve fade blur zoom_in zoom_out
              zoom_in_out quick_pan slide_left slide_up wipe_left wipe_timeline light_wipe fade_flicker shake. For either, "other:your words" also works
   query      what to look for, when k is broll      question  {"ask","options":[...]}"""
-import argparse, base64, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, base64, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 P = argparse.ArgumentParser(); path = lambda a: os.path.abspath(os.path.expanduser(a))
 P.add_argument("files", nargs="+", type=path); P.add_argument("--plan", action="store_true")
@@ -164,13 +164,15 @@ else:
       with ThreadPoolExecutor(6) as ex: list(ex.map(still, beats))
       clip = base64.b64encode(open(mp4, "rb").read()).decode()
 if A.review: D["id"] += "-review-" + re.sub(r"\W+", "-", A.version.lower())
+# A page rebuilt after notes were acted on is a new round: the id changes with what the page shows, so notes and a "sent" mark from the round before don't follow it.
+D["id"] += "-" + hashlib.sha1(json.dumps([{k: v for k, v in b.items() if k != "still"} for b in beats], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
 if A.title: D["title"] = A.title
 elif A.review: D["title"] = re.sub(r"[\s:,-]*storyboard\s*$", "", D["title"], flags=re.I) + ": " + A.version
 data = "window.STORYBOARD = " + json.dumps(dict(id=D["id"], title=D["title"], mode="review" if A.review else "plan", version=A.version, duration=round(total, 3), beats=beats, video=clip), ensure_ascii=False).replace("<", "\\u003c") + ";"
 tpl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets/storyboard"); read = lambda n: open(f"{tpl}/{n}").read()
 esc = D["title"].replace("&", "&amp;").replace("<", "&lt;"); h = read("index.html")
 for a, b in (("<title>Reel storyboard</title>", f"<title>{esc}</title>"), ('<link rel="stylesheet" href="styles.css">', "<style>\n" + read("styles.css") + "</style>"),
-             ('<script src="app.js"></script>', "<script>\n" + read("app.js") + "</script>"), ('<script src="beats.js"></script>', f"<script>{data}</script>")):
+             ('<script src="app.js"></script>', "<script>\n" + read("app.js") + "</script>"), ('<script src="round.js"></script>', "<script>\n" + read("round.js") + "</script>"), ('<script src="beats.js"></script>', f"<script>{data}</script>")):
     assert h.count(a) == 1, a
     h = h.replace(a, b)
 if len(h) > 15.5e6: sys.exit("page is too big to publish; raise crf in this script")

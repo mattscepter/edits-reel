@@ -30,7 +30,7 @@ def page(name, *args):
     r = run(sys.executable, R + "/scripts/storyboard.py", *args)
     if r.returncode: bad.append(f"{name} did not build: {(r.stderr or r.stdout).strip()[-400:]}"); return
     h = open(args[-1], encoding="utf-8").read()
-    if read("assets/storyboard/app.js") not in h or read("assets/storyboard/styles.css") not in h: bad.append(f"{name} is not the template")
+    if any(read("assets/storyboard/" + f) not in h for f in ("app.js", "round.js", "styles.css")): bad.append(f"{name} is not the template")
     done.append(name)
 scenes = [dict(k="footage", why="shows what is sold", hear="voice", desc="Coffee is poured.", say="The best coffee in town", text="Best coffee", on="coffee"), dict(k="list", why="shows there is a choice", hear="music", desc="The menu.", text="Coffee · Cake", secs=2)]
 with tempfile.TemporaryDirectory() as t:

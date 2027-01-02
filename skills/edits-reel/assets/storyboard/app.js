@@ -114,23 +114,41 @@
     return '<label>' + { motion: 'Movement', place: 'Position', size: 'Size', sound: '' }[key] + '<select data-key="' + key + '" aria-label="' + key + ' of ' + esc(id) + '">' + o + '<option value="__own"' + (typed(v) ? ' selected' : '') + '>Type your own…</option></select>' +
       (typed(v) ? '<input type="text" data-own="' + key + '" value="' + esc(v.slice(6)) + '" aria-label="Describe it" placeholder="Describe it">' : '') + '</label>';
   }
+  // A layer's changes as a person would say them: "PURE VEG: bigger, position lower". The full line for the editor stays in layerLines().
+  function layerWords(b, l) {
+    var o = (val(b, 'layers2') || {})[l.id]; if (!o) return '';
+    var nm = l.type === 'sound' ? 'Sound' : plain(l.name).replace(/\n/g, ' / '); if (o.gone) return nm + ': remove';
+    return nm + ': ' + Object.keys(o).map(function (k) {
+      if (k === 'at') return 'start at ' + tenth(o.at);
+      if (k === 'text') return 'say "' + plain(o.text).replace(/\n/g, ' / ') + '"';
+      var v = name({ motion: MOTIONS, place: PLACES, size: SIZES, sound: SOUNDS }[k], o[k]).toLowerCase();
+      return k === 'motion' ? 'movement ' + v : k === 'place' ? 'position ' + v : v;
+    }).join(', ');
+  }
+  // The scene panel in review: what you asked for, then what is in the scene. One line each; the controls open only for the one being changed.
+  var openLayer = null;
   function drawLayers(b) {
     var act = document.activeElement, keep = $('layers').contains(act) && /^(INPUT|TEXTAREA)$/.test(act.tagName);
-    $('pins').innerHTML = pins(b).map(function (p, i) { return '<li><button type="button" class="link" data-go="' + p.t + '">' + tenth(p.t) + '</button><span>' + esc(p.text) + '</span><button type="button" class="x" data-del="' + i + '" aria-label="Delete note">×</button></li>'; }).join('');
+    var asks = []; (b.layers || []).forEach(function (l) { var w = layerWords(b, l); if (w) asks.push({ id: l.id, t: layerVal(b, l, 'at'), text: w }); });
+    $('pins').innerHTML = pins(b).map(function (p, i) { return '<li><button type="button" class="link" data-go="' + p.t + '">' + tenth(p.t) + '</button><span>' + esc(p.text) + '</span><button type="button" class="x" data-del="' + i + '" aria-label="Delete note">×</button></li>'; }).join('') +
+      asks.map(function (a) { return '<li><button type="button" class="link" data-go="' + a.t + '">' + tenth(a.t) + '</button><span>' + esc(a.text) + '</span><button type="button" class="x" data-undo="' + esc(a.id) + '" aria-label="Undo this change">×</button></li>'; }).join('');
+    $('l-pins').hidden = !$('pins').firstChild;
     if (keep && !redraw) return;     // never redraw a box while someone is typing in it
     redraw = false;
-    var heads = { graphic: 'Motion graphics', caption: 'Captions', sound: 'Sound effects' };
-    $('layers').innerHTML = Object.keys(heads).map(function (type) {
-      var ls = (b.layers || []).filter(function (l) { return l.type === type; }); if (!ls.length) return '';
-      return '<h3>' + heads[type] + '</h3>' + ls.map(function (l) {
-        var g = function (k) { return layerVal(b, l, k); }, gone = g('gone');
-        var top = '<div class="layer-top"><button type="button" class="link" data-go="' + l.at + '">' + tenth(g('at')) + '</button>' + (type === 'sound' ? '<span>' + esc(l.name) + '</span>' : '') + (gone || type === 'caption' ? '' : '<button type="button" class="link" data-here="1">Move here</button>') +
-          '<button type="button" class="link end" data-gone="1">' + (gone ? 'Put back' : 'Remove') + '</button></div>';
-        var body = gone ? '' : type === 'sound' ? select('sound', SOUNDS, g('sound'), l.name) :
-          '<textarea data-key="text" rows="' + g('text').split('\n').length + '" aria-label="Text">' + esc(g('text')) + '</textarea>' +
-          (type === 'graphic' && !l.card ? '<div class="trio">' + select('motion', MOTIONS, g('motion'), l.name) + select('place', PLACES, g('place'), l.name) + select('size', SIZES, g('size'), l.name) + '</div>' : '');
-        return '<div class="layer' + (gone ? ' gone' : '') + '" data-id="' + esc(l.id) + '">' + top + body + '</div>';
-      }).join('');
+    var kinds = { graphic: 'Text', caption: 'Caption', sound: 'Sound' };
+    var ls = (b.layers || []).slice().sort(function (x, y) { return x.at - y.at; });
+    $('layers').innerHTML = (ls.length ? '<h3>In this scene</h3>' : '') + ls.map(function (l) {
+      var g = function (k) { return layerVal(b, l, k); }, gone = g('gone'), type = l.type, open = openLayer === l.id, touched = Boolean((val(b, 'layers2') || {})[l.id]);
+      var what = type === 'sound' ? name(SOUNDS, g('sound')) : plain(g('text')).replace(/\n/g, ' / ');
+      var top = '<div class="layer-top"><button type="button" class="link" data-go="' + l.at + '">' + tenth(g('at')) + '</button><span class="kind">' + kinds[type] + '</span><span class="what">' + esc(what) + '</span>' +
+        (touched ? '<i class="dot" title="Changed"></i>' : '') + '<button type="button" class="link end" data-open="1" aria-expanded="' + open + '">' + (open ? 'Done' : 'Change') + '</button></div>';
+      if (!open) return '<div class="layer' + (gone ? ' gone' : '') + '" data-id="' + esc(l.id) + '">' + top + '</div>';
+      var body = gone ? '' : type === 'sound' ? select('sound', SOUNDS, g('sound'), l.name) :
+        '<textarea data-key="text" rows="' + g('text').split('\n').length + '" aria-label="Text">' + esc(g('text')) + '</textarea>' +
+        (type === 'graphic' && !l.card ? '<div class="trio">' + select('motion', MOTIONS, g('motion'), l.name) + select('place', PLACES, g('place'), l.name) + select('size', SIZES, g('size'), l.name) + '</div>' : '');
+      var acts = '<div class="layer-acts">' + (gone || type === 'caption' ? '' : '<button type="button" class="link" data-here="1">Start at ' + tenth(video.currentTime) + '</button>') +
+        '<button type="button" class="link" data-gone="1">' + (gone ? 'Put back' : 'Remove from the reel') + '</button></div>';
+      return '<div class="layer open' + (gone ? ' gone' : '') + '" data-id="' + esc(l.id) + '">' + top + body + acts + '</div>';
     }).join('');
   }
   function bindReview() {
@@ -143,6 +161,8 @@
       if (x.dataset.go) { playingAll = false; stopAt = cur().e; video.currentTime = Math.max(cur().s, Number(x.dataset.go) - .3); start(); }
       else if (x.dataset.del) { var left = pins(cur()).filter(function (p, i) { return i !== Number(x.dataset.del); }); set('pins', left.length ? left : undefined); }
       else if (x.dataset.here) setLayer(box.dataset.id, 'at', Math.round(video.currentTime * 10) / 10);
+      else if (x.dataset.open) { openLayer = openLayer === box.dataset.id ? null : box.dataset.id; render(); }
+      else if (x.dataset.undo) { var all = JSON.parse(JSON.stringify(val(cur(), 'layers2') || {})); delete all[x.dataset.undo]; redraw = true; set('layers2', Object.keys(all).length ? all : undefined); }
       else if (x.dataset.gone) { var l = cur().layers.filter(function (y) { return y.id === box.dataset.id; })[0]; setLayer(l.id, 'gone', layerVal(cur(), l, 'gone') ? undefined : true); }
     });
     $('layers').addEventListener('change', function (e) {
@@ -183,7 +203,7 @@
     if (!video.paused && stopAt !== null && t >= stopAt - .04) { video.pause(); video.currentTime = t = Math.max(cur().s, stopAt - .05); stopAt = null; }
     if (playingAll && !video.paused && at(t).n !== state.selected) choose(at(t).n);
     $('head').style.left = Math.min(100, t / DATA.duration * 100) + '%';
-    if (REVIEW) $('btn-pin').textContent = 'Add at ' + tenth(t);
+    if (REVIEW) { $('btn-pin').textContent = 'Add note at ' + tenth(t); var here = $('layers').querySelector('[data-here]'); if (here) here.textContent = 'Start at ' + tenth(t); }
     $('clock').textContent = clock(t) + ' / ' + clock(DATA.duration);
     caption(t);
   }
@@ -281,6 +301,7 @@
     if (REVIEW) { if (fresh && document.activeElement && $('layers').contains(document.activeElement)) document.activeElement.blur(); drawLayers(b); }
     place(); buttons();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* optional */ }
+    BOARD.onRender.forEach(function (f) { f(); });
   }
 
   // Wide: player and fields in the right column. Narrow: player pinned on top, fields under the selected scene.
@@ -290,11 +311,17 @@
     put($('detail'), wide.matches ? $('detail-col') : rows[state.selected]);
   }
   function choose(n, byHand) {
-    var moved = n !== state.selected; state.selected = n; render();
+    var moved = n !== state.selected; if (moved) { openLayer = null; redraw = true; } state.selected = n; render();
     if (!moved) return;
     if (wide.matches || !byHand) rows[n].firstChild.scrollIntoView({ block: 'nearest' }); else rows[n].scrollIntoView({ block: 'start' });
     if (byHand) $('detail').scrollTop = 0;
   }
+  // The time under the pointer, shown above the timeline.
+  function tip(e) {
+    var r = $('track').getBoundingClientRect(), x = Math.max(0, Math.min(r.width, e.clientX - r.left)), t = Math.min(.999, x / r.width) * DATA.duration;
+    $('tip').hidden = false; $('tip').textContent = tenth(t); $('tip').style.left = Math.max(22, Math.min(r.width - 22, x)) + 'px';
+  }
+  function nudge(by) { video.pause(); playingAll = true; stopAt = null; var t = Math.max(0, Math.min(DATA.duration - .05, video.currentTime + by)); video.currentTime = t; if (at(t).n !== state.selected) choose(at(t).n); sync(); }
   function step(d) { var i = BEATS.indexOf(cur()) + d; if (BEATS[i]) { choose(BEATS[i].n, true); playScene(BEATS[i]); } }
 
   function bind() {
@@ -308,7 +335,13 @@
       video.currentTime = t; choose(at(t).n);
     };
     $('track').addEventListener('pointerdown', function (e) { $('track').setPointerCapture(e.pointerId); video.pause(); playingAll = true; drag(e); });
-    $('track').addEventListener('pointermove', function (e) { if ($('track').hasPointerCapture(e.pointerId)) drag(e); });
+    $('track').addEventListener('pointermove', function (e) { if ($('track').hasPointerCapture(e.pointerId)) drag(e); tip(e); });
+    $('track').addEventListener('pointerdown', tip); $('track').addEventListener('pointerleave', function () { $('tip').hidden = true; });
+    // Two fingers on a trackpad, or a mouse wheel, move through the reel.
+    $('track').addEventListener('wheel', function (e) {
+      var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d) return;
+      e.preventDefault(); nudge(d / $('track').getBoundingClientRect().width * DATA.duration * .35); tip(e);      // gentle: a full swipe moves a few seconds
+    }, { passive: false });
     $('btn-prev').addEventListener('click', function () { step(-1); }); $('btn-next').addEventListener('click', function () { step(1); });
 
     // Typing or choosing anything holds the picture, so the fields never change under the person's hands.
@@ -334,18 +367,29 @@
     $('f-reel').addEventListener('input', function (e) { state.reel = e.target.value; render(); });
     $('btn-reel-close').addEventListener('click', function () { $('reel-dialog').close(); });
     $('btn-fb-close').addEventListener('click', function () { $('fallback').close(); });
-    $('btn-copy').addEventListener('click', function () { send(false); }); $('btn-approve').addEventListener('click', function () { send(true); });
+    $('btn-copy').addEventListener('click', function () { send(false); }); $('btn-approve').addEventListener('click', function () { if (!(BOARD.onApprove && BOARD.onApprove())) send(true); });
     document.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-      if (e.key === 'ArrowDown') step(1); else if (e.key === 'ArrowUp') step(-1); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') playAll(); else return;
+      if (e.key === 'ArrowDown') step(1); else if (e.key === 'ArrowUp') step(-1); else if (e.key === 'ArrowRight') nudge(e.shiftKey ? 1 : .2); else if (e.key === 'ArrowLeft') nudge(e.shiftKey ? -1 : -.2); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') playAll(); else return;
       e.preventDefault();
     });
     wide.addEventListener('change', function () { render(); rows[state.selected].scrollIntoView({ block: wide.matches ? 'nearest' : 'start' }); });
   }
 
+  // A note from outside the fields (the chat): it lands where a typed note would.
+  function addNote(text, whole) {
+    if (whole) { state.reel = trim(state.reel) ? state.reel + '\n' + text : text; render(); }
+    else if (REVIEW) set('pins', pins(cur()).concat([{ t: Math.round(video.currentTime * 10) / 10, text: text }]).sort(function (a, b) { return a.t - b.t; }));
+    else set('note', trim(val(cur(), 'note')) ? val(cur(), 'note') + '\n' + text : text);
+  }
+  // The door for round.js, which adds saved notes, the mic, chat and the round. Without it the page is as it always was.
+  var BOARD = window.BOARD = { data: DATA, review: REVIEW, beats: BEATS, onRender: [], cur: function () { return cur(); }, lines: lines, changed: changed,
+    reel: function () { return trim(state.reel); }, addNote: addNote, onApprove: null, clock: clock, pause: function () { if (!video.paused) video.pause(); }, send: send };
+
   function boot(saved) {
     var old = {}; try { old = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* optional */ }
-    state = Object.assign({ selected: BEATS[0].n, beats: {}, reel: '' }, old, saved || {});
+    if (saved && saved.id !== DATA.id) saved = null;      // an open page reloaded onto a newer build: its notes belong to the round before
+    state = Object.assign({ selected: BEATS[0].n, beats: {}, reel: '' }, old, saved || {}); state.id = DATA.id;
     if (!beat(state.selected)) state.selected = BEATS[0].n;
     // The cut travels inside the page. As a blob it can be scrubbed.
     if (DATA.video) { var raw = atob(DATA.video), bytes = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);

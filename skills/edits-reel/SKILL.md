@@ -180,9 +180,9 @@ Keep this layout: scene list, player, fields, timeline. It was settled through s
    python3 scripts/storyboard.py --plan storyboard.json storyboard.html
    ```
    Once the cut is locked, rebuild it with the cut.
-4. Deliver the built file **exactly as it is**, and send the link. **Approve** and **Copy notes** put a message on the clipboard, which they paste in the chat. They may also comment on the page.
+4. Put it up as a private page and send the link: `references/board.md`. There the user notes what they want by typing or speaking, can ask about a scene, and presses **Send notes** or **Approve**. When they say the notes are in, read them from the page as that guide says.
 
-   With video inside, the page is several MB, too big to paste into a publishing tool. Whatever its size, use one that takes a file path (`publish_files`, or the Artifact tool with a path), and keep it private. If there is none, or it refuses the size, send the HTML file itself or run `open storyboard.html`: it works on its own in any browser. Never make a smaller page to get round this.
+   With video inside, the page is several MB, too big to paste into a publishing tool: use one that takes a file path, and keep it private. Never make a smaller page to get round this. With no such tool, send the HTML file itself: it works on its own in any browser, with **Copy notes** to paste in the chat.
 
 **Stop for approval.** Apply every note, update the page, and say what changed.
 
@@ -247,9 +247,9 @@ No reel is final until the user has been through the review page. It is the stor
    ```bash
    python3 scripts/storyboard.py ~/Movies/reel-<name> cut.json storyboard.json review.html --review draft_vN.mp4 --graphics graphics.json --sfx sfx.json --captions captions.json
    ```
-3. Check it in the browser, deliver it the same way as the storyboard (the file as built, private; add `--title "<Name>: final review"`), and send the link. The page takes its draft number from the file name. For later drafts, update the same page.
+3. Check it in the browser, put it up the same way as the storyboard (`references/board.md`; add `--title "<Name>: final review"`), and send the link. The page takes its draft number from the file name. For later drafts, publish to the same page: each draft opens as a clean round.
 
-There they can pause and type a note at that moment, and for each layer change the text, movement, position, size, sound or start time, remove it, or type their own idea. The page collects the changes; the picture does not update until you make the next draft, so say so.
+There they can pause and type or speak a note at that moment. Each text, caption and sound in a scene is one line with **Change**: the text, movement, position, size, sound or start time, or remove it. The page collects the changes and they send them with one button; the picture does not update until you make the next draft, so say so.
 
 **Applying the notes.** Each line names the layer id, which is the id in the source file:
 
@@ -278,8 +278,8 @@ Tell the user what you added. If the skill folder is a git repo they can push to
 | Script | What arrived and what's missing, the kind of reel, the script and points, what research found, facts to confirm, sales or reach, what proof there is | Answers, or "go ahead" |
 | Openings | Three concepts in a few lines, two short openings with sound | Which one, and why |
 | Cut | Rough cut, plus what was skipped and why | "Cut approved" |
-| Storyboard | Private page link | "Storyboard approved" or notes |
-| Draft | Review page link, what changed, what you couldn't check | "Approved" or notes |
+| Storyboard | Private page link | Approve or Send notes on the page, then "my notes are in" |
+| Draft | Review page link, what changed, what you couldn't check | Approve or Send notes on the page, then "my notes are in" |
 
 Keep messages short and plain. Link files. Say what is not checked. An approval covers that stage only.
 

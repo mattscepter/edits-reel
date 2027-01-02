@@ -14,9 +14,11 @@
     <div class="top-row">
       <h1 id="title"></h1><span class="chip" id="version" hidden></span>
       <div class="actions">
+        <span class="round-chip" id="round-chip" hidden></span>
         <button type="button" class="btn ask-btn" id="btn-open" hidden></button>
         <button type="button" class="btn quiet" id="btn-reel" aria-haspopup="dialog">Whole-reel note</button>
         <button type="button" class="btn outline" id="btn-copy" hidden>Copy notes</button>
+        <button type="button" class="btn outline" id="btn-round" hidden>Close round</button>
         <button type="button" class="btn filled" id="btn-approve">Approve</button>
       </div>
     </div>
@@ -41,6 +43,18 @@
       </section>
 
       <section class="detail" id="detail" aria-label="Selected scene">
+        <div class="tabs" id="tabs" hidden>
+          <button type="button" id="tab-scene" aria-pressed="true">This scene</button>
+          <button type="button" id="tab-chat" aria-pressed="false">Chat</button>
+        </div>
+        <div class="chat" id="chat" hidden>
+          <button type="button" class="about" id="chat-about"></button>
+          <ol class="chat-log" id="chat-log" aria-label="Chat" aria-live="polite"></ol>
+          <form class="chat-form" id="chat-form">
+            <textarea id="f-chat" rows="2" aria-label="Ask about this scene" placeholder="Ask, or say what you want changed"></textarea>
+            <button type="submit" class="btn filled" id="btn-chat">Send</button>
+          </form>
+        </div>
         <div class="d-head">
           <h2 id="d-title"></h2>
           <span class="d-nav">
@@ -53,9 +67,11 @@
         <div class="plan-only"><textarea id="f-note" rows="2" aria-label="Your note" placeholder="Type what you'd change"></textarea></div>
         <form class="review-only" id="pin-form">
           <textarea id="f-pin" rows="2" aria-label="Your note at this moment" placeholder="Pause where you want a change, then type it"></textarea>
-          <button type="submit" class="btn outline" id="btn-pin">Add at 0:00</button>
+          <button type="submit" class="btn outline" id="btn-pin">Add note at 0:00</button>
         </form>
-        <ol class="pins review-only" id="pins" aria-label="Your notes in this scene"></ol>
+        <h3 class="review-only" id="l-pins" hidden>For the next draft</h3>
+        <ol class="pins review-only" id="pins" aria-labelledby="l-pins"></ol>
+        <ol class="others" id="others" aria-label="Notes saved earlier" hidden></ol>
         <div class="review-only layers" id="layers"></div>
         <div class="plan-only">
           <h3 id="l-treatment">Show as</h3>
@@ -92,7 +108,7 @@
 
   <footer class="timeline">
     <button type="button" class="btn filled play-all" id="btn-all"></button>
-    <div class="track" id="track"><div class="segments" id="segments"></div><i class="head" id="head"></i></div>
+    <div class="track" id="track"><div class="segments" id="segments"></div><i class="head" id="head"></i><span class="tip mono" id="tip" hidden></span></div>
     <span class="mono" id="clock"></span>
   </footer>
 </div>
@@ -112,7 +128,18 @@
     <button type="button" class="btn outline" id="btn-fb-close">Close</button>
   </div>
 </dialog>
+<dialog class="fallback" id="round-dialog" aria-labelledby="round-title">
+  <div class="fallback-body">
+    <h2 id="round-title">Your notes for the next draft</h2>
+    <ol class="sheet" id="sheet"></ol>
+    <div class="sheet-actions">
+      <button type="button" class="btn outline" id="btn-round-cancel">Not yet</button>
+      <button type="button" class="btn filled" id="btn-round-sign">Send to Claude</button>
+    </div>
+  </div>
+</dialog>
 <script src="beats.js"></script>
 <script src="app.js"></script>
+<script src="round.js"></script>
 </body>
 </html>

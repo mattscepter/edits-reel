@@ -11,6 +11,8 @@ Raw footage in, approved reel out. The user approves each stage before the next 
 
 The idea comes before the cut, because it decides which shots matter. A reel about discipline and a reel about friendship need different footage from the same run. (On the reel this was learned from, the cut was locked first, and had to be redone around the idea.) What gets locked early is the **words**: the script and the voice. Pictures stay open until the cut is approved, and after that captions, graphics and sounds hang off it, so changing it gets expensive.
 
+**Only a reel link to save?** If the user just wants an Instagram reel saved from its link, read `references/download-reel.md` and skip the rest of this guide.
+
 First decide with the user what kind of reel this is: **ad, talking or story**. Read `references/kinds.md` before anything else. It changes the length, the pace, the sound and what counts as good.
 
 ## Three rules above the rest

@@ -11,7 +11,7 @@ Run the script with the link in quotes, since links contain `?`:
 - **Folder:** the one the user names, or the project's `references/` folder when the reel is a reference for it. Without `-o` it saves to `./downloaded-reels`.
 - **Several links:** one at a time, one after another. Instagram blocks bursts.
 - **Result:** each reel gets its own folder with the mp4 and `caption.txt` (link, account, date, caption). A reel that is already there isn't downloaded again.
-- **Needs** `uv` and `ffmpeg`, both in the setup check. The first run fetches the downloader (yt-dlp) through `uv`.
+- **Needs** `uv` and `ffmpeg`, both in the setup check. Each run fetches the current downloader (yt-dlp) through `uv`, a few MB from the Python package index. Like any download, that needs the user's yes the first time: say what it is and where it comes from.
 
 Tell the user where the file is, its size and length, and whether it has sound. Pass on any `WARNING` line: a silent file looks like a success until someone plays it. To settle whether the reel itself is silent, ask the user to play it on Instagram.
 

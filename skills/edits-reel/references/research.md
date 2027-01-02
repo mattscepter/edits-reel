@@ -24,7 +24,7 @@ Tried in Claude's browser on 30 December 2026. Sites change: if one refuses, mov
 
 ## How
 
-1. **Search three ways:** the same offer (`party food box delivery`), the same moment (`hosting a house party`), and a different trade with the same problem (a cleaner, a decorator, a packing service). The third is where fresh ideas come from. Search in the language the audience uses, and add the city.
+1. **Search three ways:** the same offer (`party food box delivery`), the same moment (`hosting a house party`), and a different trade with the same problem (a cleaner, a decorator, a packing service). The third is where fresh ideas and fresh formats come from: a format that is ordinary in another trade can be new in this one. Search in the language the audience uses, and add the city.
 2. **Pick** 3 or 4 direct competitors, 2 or 3 of the most watched, and 2 or 3 from outside the trade. Prefer the last 12 months.
 3. **Watch them, not their titles.** With a video open in the browser, run `scripts/study_video.js` in the page and take a screenshot: 24 moments on one sheet, plus a rough pace. For files: `python3 scripts/study_file.py a.mp4 b.mp4 --lang hi`.
 4. **Write `research.md`** in the project, one short block per video: link, age, views or ad start date, then
@@ -33,6 +33,7 @@ Tried in Claude's browser on 30 December 2026. Sites change: if one refuses, mov
    - what the graphics tell you that the voice doesn't
    - how it ends and what it asks for
    - one thing worth learning, one thing to avoid
+   - words and short phrases this audience reacts to, in the video and in its comments. Keep a short list for the opening title (`hooks.md`)
    On a page with many videos, such as the Ad Library, put the advertiser's name in `FIND` at the top of the script.
 5. **If the client's own ads turn up,** use them for facts: what they claim, their prices, how they write their name. Tell the user which ones you saw. Don't take the idea or the look from them, and if a claim there differs from the brief, ask which is right.
 6. **Finish with a page of decisions:**

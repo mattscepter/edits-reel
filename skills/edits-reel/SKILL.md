@@ -120,8 +120,9 @@ Lock the words before anything is built on them.
 4. For a **story**, there may be no lines at all. Then the script is the order of moments and sounds, and the questions are about people: who is this, have they agreed, what was it like?
 5. Write a line only if the user agrees, and mark it as yours.
 6. **No recorded voice, but the reel needs one?** Offer to have it recorded, or generated (ElevenLabs, if its tools are in this session). Generating sends the script to that service and uses credits, so say both and wait for a yes. Do it **before the cut**: added afterwards, lines didn't fit and scenes had to be stretched. Let the user choose between two or three voices on two real lines, then make all the lines in one go so the delivery stays even. Save them in `<work>/voice/` and run the intake again, so they are transcribed and checked like any recording.
+7. **For an ad or a talking reel, check the words** against `references/hooks.md`: the opening, one thread, and whether it stays clear. Ask its two questions at the stop below: **sales or reach**, and **what proof do we have**.
 
-**Stop:** kind of reel, the script, the points, the missing facts, and **with or without the Edits app**. One message, with your suggested answers. Edits is the default: the user can trim by hand there and use its music. Suggest going without it when it would help (see section 7), but the user decides. No answer means Edits.
+**Stop:** kind of reel, the script, the points, the missing facts, sales or reach, the proof, and **with or without the Edits app**. One message, with your suggested answers. Edits is the default: the user can trim by hand there and use its music. Suggest going without it when it would help (see section 7), but the user decides. No answer means Edits.
 
 ## 4. Idea and openings
 
@@ -131,7 +132,7 @@ Correct isn't the same as good. This stage decides the one idea the reel is buil
 2. Write three concepts that differ in idea, not in decoration. Each says which shots it would use, what it leaves out, and what it sounds like. Run `python3 scripts/look.py check <scenes.json>` once there is something to compare with recent reels.
 3. **Choose the music with the idea,** because the cut and the openings are built on it. Use what the user gave or has cleared. If there is none, ask; don't start cutting to a track that may not be allowed. A story may need no music.
 4. Build **two short openings** (8 to 13 s, with sound), each from its own shots. For a **story**, an opening can be one held shot with its real sound; use the scene engine only where the idea needs it. Effects and when to avoid each: `references/effects.md`.
-5. `check_render.py` must pass on both. Then a critic who doesn't know who made what compares them, and a fresh viewer watches each: `references/critic.md`. Do both **before** the user picks. Once they've picked, it's too late to hear that an opening is slow.
+5. `check_render.py` must pass on both. Then a critic who doesn't know who made what compares them, a fresh viewer watches each, and the opening check runs on each: `references/critic.md`. Do both **before** the user picks. Once they've picked, it's too late to hear that an opening is slow.
 6. Send both and ask which, and why. Tell them what the critic and viewer said. **The user's pick stands,** even if the reviewers disagreed. If a later review still complains about the picked idea, don't change it quietly: finish the reel as picked and put the change to them as a question.
 
 **Stop for the pick.** Record it with the reason in `~/.config/edits-reel/taste.md`, and read that file at the start of every idea stage.
@@ -274,7 +275,7 @@ Tell the user what you added. If the skill folder is a git repo they can push to
 
 | Stop | They get | You need |
 |---|---|---|
-| Script | What arrived and what's missing, the kind of reel, the script and points, what research found, facts to confirm | Answers, or "go ahead" |
+| Script | What arrived and what's missing, the kind of reel, the script and points, what research found, facts to confirm, sales or reach, what proof there is | Answers, or "go ahead" |
 | Openings | Three concepts in a few lines, two short openings with sound | Which one, and why |
 | Cut | Rough cut, plus what was skipped and why | "Cut approved" |
 | Storyboard | Private page link | "Storyboard approved" or notes |

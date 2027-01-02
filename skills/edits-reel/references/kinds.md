@@ -21,7 +21,7 @@ Decide which one this is with the user at the start, and write it in `cut.json` 
 
 ## What each needs before the cut
 
-**ad:** confirmed name, number, area, price or a reason it isn't shown, minimum order. A brand file in `<projects>/brands/<client>.json` (start from `assets/brand.example.json`). Research on competitors.
+**ad:** confirmed name, number, area, price or a reason it isn't shown, minimum order. Whether it is for sales or reach, and the proof the client can stand behind (`hooks.md`). A brand file in `<projects>/brands/<client>.json` (start from `assets/brand.example.json`). Research on competitors.
 
 **talking:** the one sentence the viewer should repeat to a friend. Research on how others explain the same thing, and what they get wrong.
 

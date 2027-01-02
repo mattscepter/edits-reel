@@ -16,6 +16,7 @@ What holds for every reel. What suits one kind only is in `kinds.md`. A client's
 - Big enough for a phone, one idea at a time, on screen long enough to read twice.
 - Avoid condensed faces for captions. In Edits, a caption style's own font often looks condensed: Avenir Next Bold at size 72 is a safe stand-in.
 - Clear of faces, products, the top 12% and the bottom 18% of the frame.
+- The opening title has its own rules: `hooks.md`.
 
 ## Sound
 - Never end abruptly, unless the cut to silence is the point.

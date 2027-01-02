@@ -26,7 +26,7 @@ Reel projects go in `~/Reels`. To use another folder, copy `skills/edits-reel/lo
 | Computer | What works |
 |---|---|
 | Mac with Apple silicon, macOS 15.1 or later | Everything |
-| Any other computer with Python 3 | download-reel, and edits-reel storyboards without video. Editing needs the Edits app, which is only on the Mac |
+| Any other computer | download-reel, where `bash`, `uv` and `ffmpeg` are installed. With Python 3, edits-reel storyboards without video. Editing needs the Edits app, which is only on the Mac |
 
 ### Coming from the old edits-reel repo
 

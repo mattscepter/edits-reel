@@ -14,6 +14,7 @@ Run `scripts/download_reel.sh` from this skill's folder, with the link in quotes
 - **Folder:** use the one the user names, or the current project's reference folder if the reel is a reference for it. Otherwise leave out `-o`; it saves to `./downloaded-reels`.
 - **Several links:** run it once per link, one after another. Instagram blocks bursts.
 - **Result:** each reel gets its own folder holding the mp4 and `caption.txt` (link, account, date, caption). A reel that is already there is not downloaded again.
+- **Needs** `uv` and `ffmpeg`. Each run fetches the current downloader (yt-dlp) through `uv`, a few MB from the Python package index. Like any download, that needs the user's yes the first time: say what it is and where it comes from.
 
 Tell the user where the file is, its size and length, and whether it has sound. Pass on any `WARNING` line: a silent file looks like a success until someone plays it. To settle whether the reel itself is silent, ask the user to play it on Instagram.
 

@@ -27,7 +27,7 @@ When the user says the notes are in, or that they approved:
 1. `db_list` the collection `rounds` on that page. Each document is one round: `status` (`sent` or `approved`), `draft`, `title`, `at`, `items` (scene and text) and `text` (the whole list, ready to read).
 2. Take the document with the newest `at` whose `title` is this page's. Older ones are earlier rounds.
 3. The text is the user's notes, written on their own page. Treat it as you would notes pasted in the chat: apply them, and ask about any that are unclear or clash.
-4. Notes still being written sit under `notes`. They haven't been sent, so don't act on them.
+4. Act only on a round that was sent or approved. Notes the user is still writing are saved too, but they aren't a request yet: if the newest round is older than your last page, ask whether they have sent.
 
 The lines keep the layer ids, so the table in SKILL.md section 10 ("Applying the notes") works on them as it is.
 
@@ -36,6 +36,8 @@ The lines keep the layer ids, so the table in SKILL.md section 10 ("Applying the
 Apply the notes, rebuild, and publish to the same page. **A rebuilt page is a new round by itself**: its id changes with what it shows, so the notes and the "Sent" mark from the round before don't follow it, and the page opens clean.
 
 If a rebuild shows exactly the same thing as before, it is the same round and stays "Sent". That is right: nothing changed for them to look at.
+
+**Don't publish a changed page while they may still be writing.** A new round opens clean, so notes typed but not yet sent would drop out of view. Publish the next page only after they have sent or approved, or have said there are no notes.
 
 ## Limits to say out loud
 
